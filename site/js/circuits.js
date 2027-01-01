@@ -77,8 +77,18 @@ export function creerCarte(conteneur, choisir) {
     maxZoom: 17,
     attribution: `${OSM}, SRTM | © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)`,
   });
+  const ign = (couche, format) => L.tileLayer(
+    "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM" +
+      `&LAYER=${couche}&FORMAT=image/${format}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,
+    { maxZoom: 19, attribution: '© <a href="https://www.ign.fr">IGN</a>' },
+  );
   plan.addTo(carte);
-  L.control.layers({ Plan: plan, Relief: relief }).addTo(carte);
+  L.control.layers({
+    OpenStreetMap: plan,
+    "Relief (OpenTopoMap)": relief,
+    "Plan IGN": ign("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "png"),
+    "Photo aérienne IGN": ign("ORTHOIMAGERY.ORTHOPHOTOS", "jpeg"),
+  }).addTo(carte);
   L.control.scale({ imperial: false }).addTo(carte);
 
   const groupe = L.featureGroup().addTo(carte);

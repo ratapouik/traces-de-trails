@@ -24,4 +24,4 @@ npm run test:regles    # règles de sécurité Firestore (Java 21 ou plus)
 | `site/js/stockage-*.js` | Firebase, ou démonstration locale |
 | `firestore.rules` | qui peut lire et écrire quoi |
 
-Bibliothèques incluses dans `site/vendor` : Leaflet, Firebase et la police Barlow. Fonds de carte : OpenStreetMap et OpenTopoMap.
+Bibliothèques incluses dans `site/vendor` : Leaflet, Firebase et la police Barlow. Fonds de carte : OpenStreetMap, OpenTopoMap et IGN.
