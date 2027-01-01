@@ -1,0 +1,89 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{base}/documents {
+
+    // Un organisateur est un compte dont l'identifiant (UID) existe dans « admins ».
+    // Cette liste ne se modifie que depuis la console Firebase.
+    function organisateur() {
+      return request.auth != null
+        && exists(/databases/$(base)/documents/admins/$(request.auth.uid));
+    }
+
+    function texte(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    function voteOuvert(sortie) {
+      let s = get(/databases/$(base)/documents/sorties/$(sortie)).data;
+      return s.statut == 'ouverte' && request.time < s.finVote;
+    }
+
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /sorties/{sortie} {
+      allow read: if true;
+      allow create, update: if organisateur() && sortieValide(request.resource.data);
+      allow delete: if organisateur();
+
+      function sortieValide(d) {
+        return d.keys().hasOnly(['date', 'heure', 'titre', 'lieu', 'description', 'statut', 'retenu', 'finVote'])
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.heure is string && d.heure.matches('^([0-9]{2}:[0-9]{2})?$')
+          && texte(d.titre, 1, 80)
+          && texte(d.lieu, 0, 120)
+          && texte(d.description, 0, 1000)
+          && d.statut in ['ouverte', 'close']
+          && (d.retenu == null || d.retenu is string)
+          && d.finVote is timestamp;
+      }
+
+      match /circuits/{circuit} {
+        allow read: if true;
+        allow create: if request.auth != null
+          && circuitValide(request.resource.data)
+          && (
+            (request.resource.data.origine == 'organisateur' && organisateur())
+            || (request.resource.data.origine == 'usager' && voteOuvert(sortie))
+          );
+        // Un circuit ne change pas après avoir reçu des votes. Seule exception : son auteur ou un
+        // organisateur y ajoute, une fois, le revêtement trouvé dans OpenStreetMap et à l'IGN.
+        allow update: if request.auth != null
+          && (resource.data.uid == request.auth.uid || organisateur())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revetement'])
+          && resource.data.get('revetement', null) == null
+          && texte(request.resource.data.revetement, 2, 20000);
+        allow delete: if organisateur()
+          || (request.auth != null && resource.data.uid == request.auth.uid && voteOuvert(sortie));
+      }
+
+      function circuitValide(d) {
+        return d.keys().hasOnly(['nom', 'auteur', 'commentaire', 'distance', 'dplus', 'dmoins', 'trace', 'origine', 'uid', 'creeLe'])
+          && texte(d.nom, 1, 80)
+          && texte(d.auteur, 1, 40)
+          && texte(d.commentaire, 0, 500)
+          && d.distance is int && d.distance >= 100 && d.distance < 1000000
+          && (d.dplus == null || (d.dplus is int && d.dplus >= 0))
+          && (d.dmoins == null || (d.dmoins is int && d.dmoins >= 0))
+          && texte(d.trace, 5, 120000)
+          && d.uid == request.auth.uid
+          && d.creeLe == request.time;
+      }
+
+      // L'identifiant du vote est celui du votant : une seule voix par sortie.
+      match /votes/{uid} {
+        allow read: if true;
+        allow create, update: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['circuit'])
+          && request.resource.data.circuit is string
+          && voteOuvert(sortie)
+          && exists(/databases/$(base)/documents/sorties/$(sortie)/circuits/$(request.resource.data.circuit));
+        allow delete: if organisateur()
+          || (request.auth != null && request.auth.uid == uid && voteOuvert(sortie));
+      }
+    }
+  }
+}
