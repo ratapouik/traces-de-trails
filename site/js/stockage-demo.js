@@ -102,6 +102,11 @@ export async function creerStockage() {
       (origine === "organisateur" ? trouver(id) : ouverte(id)).circuits.push(complet(circuit, origine));
       sauver();
     },
+    async enregistrerRevetement(id, circuit, revetement) {
+      const c = trouver(id)?.circuits.find((x) => x.id === circuit);
+      if (c) c.revetement = revetement;
+      sauver();
+    },
     async supprimerCircuit(id, circuit) {
       const s = trouver(id);
       s.circuits = s.circuits.filter((c) => c.id !== circuit);

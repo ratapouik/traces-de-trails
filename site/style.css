@@ -147,3 +147,45 @@ dialog h2 { margin-bottom: 1rem; }
   .sortie .etat { grid-column: 2; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* Aperçu : pentes et revêtement */
+dialog.grand { width: min(100% - 2rem, 74rem); max-height: calc(100dvh - 2rem); }
+dialog.grand > h2 { padding-right: 3rem; font-size: 1.9rem; }
+.fermer { position: absolute; top: .9rem; right: .9rem; width: 44px; height: 44px; border: 0; border-radius: 6px; background: none; color: var(--foret); font: 400 2rem/1 Barlow, sans-serif; cursor: pointer; }
+.fermer:hover { background: var(--papier); }
+.reglages { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 2.5rem; margin-bottom: 1rem; }
+.reglette { flex: 1 1 16rem; max-width: 26rem; font-weight: 600; }
+.reglette output { font-variant-numeric: tabular-nums; }
+.reglette input { min-height: 36px; padding: 0; border: 0; accent-color: var(--foret); }
+.bascule { display: flex; flex-wrap: wrap; margin: 0; padding: 0; border: 0; }
+.bascule legend { padding: 0 0 .25rem; font-weight: 600; }
+.bascule label { position: relative; }
+.bascule input { position: absolute; inset: 0; min-height: 0; opacity: 0; cursor: pointer; }
+.bascule span { display: grid; align-items: center; min-height: 44px; padding: 0 1rem; border: 2px solid var(--filet); font-weight: 600; }
+.bascule input:checked + span { background: var(--foret); border-color: var(--foret); color: var(--blanc); }
+.bascule input:focus-visible + span { outline: 3px solid #1766be; outline-offset: 2px; }
+.volets { display: grid; gap: 1.25rem; }
+.volets > * { min-width: 0; }
+.volets h3 { margin: 1rem 0 .4rem; font-size: 1.25rem; }
+.carte-apercu { height: 40vh; min-height: 260px; border: 1px solid var(--filet); border-radius: 6px; isolation: isolate; background: #dfe7dc; }
+.graphique svg { display: block; touch-action: pan-y; cursor: crosshair; }
+.grille { stroke: var(--filet); stroke-width: 1; }
+.axe { fill: var(--gris); font-size: 12px; font-variant-numeric: tabular-nums; }
+.valeur { fill: var(--encre); font: 600 12px Barlow, sans-serif; }
+.crete { fill: none; stroke: var(--encre); stroke-width: 1.5; stroke-linejoin: round; }
+.cadre { fill: rgb(22 36 31 / .1); stroke: none; }
+.ruban-vide { fill: var(--papier); stroke: var(--filet); }
+.lecture { min-height: 4.5em; margin: .5rem 0 0; font-variant-numeric: tabular-nums; }
+.legende { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .25rem 1rem; margin: 0 0 .5rem; padding: 0; font-size: .98rem; }
+.pastille { display: inline-block; width: 14px; height: 14px; margin-right: .5rem; border-radius: 3px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgb(22 36 31 / .2); }
+.note { color: var(--gris); font-size: .95rem; }
+.tableau { margin-block: 1rem; }
+.tableau summary { padding: .6rem 0; font-weight: 600; cursor: pointer; }
+.defile { overflow-x: auto; }
+.tableau table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tableau th, .tableau td { padding: .4rem .75rem .4rem 0; border-bottom: 1px solid var(--filet); text-align: left; white-space: nowrap; }
+.tableau tbody th { font-weight: 400; }
+@media (min-width: 56rem) { .volets { grid-template-columns: 1.35fr 1fr; grid-template-rows: auto 1fr; gap: .25rem 1.5rem; } .carte-apercu { grid-area: 1 / 2 / 3 / 3; height: auto; min-height: 420px; } }
+@media (max-width: 34rem) {
+  dialog.grand { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 1rem; border-radius: 0; }
+}

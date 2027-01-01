@@ -3,12 +3,14 @@ import * as L from "../vendor/leaflet/leaflet-src.esm.js";
 import { decoder, distance } from "./gpx.js";
 import { h, s } from "./dom.js";
 
+export { L };
+
 const COULEURS = ["#d0245a", "#1766be", "#7b3cc2", "#c24e00", "#08756f", "#7a5c00", "#44546a", "#a3219b"];
 export const couleur = (i) => COULEURS[i % COULEURS.length];
 export const lettre = (i) => (i < 26 ? "" : lettre(Math.floor(i / 26) - 1)) + String.fromCharCode(65 + (i % 26));
 
 const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-export const km = (m) => `${nombre.format(m / 1000)} km`;
+export const km = (m) => `${nombre.format(m / 1000)}\u00a0km`;
 
 export function chiffres(c) {
   const ligne = (t, v, titre) => h("div", { title: titre }, h("dt", {}, t), h("dd", {}, v));
@@ -69,7 +71,8 @@ export function profil(points, teinte, survol) {
 
 const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
-export function creerCarte(conteneur, choisir) {
+/** Carte vide avec ses fonds au choix. */
+export function creerFond(conteneur) {
   const carte = L.map(conteneur, { zoomSnap: 0.5 }).setView([46.6, 2.4], 5);
   carte.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   const plan = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM });
@@ -90,6 +93,11 @@ export function creerCarte(conteneur, choisir) {
     "Photo aérienne IGN": ign("ORTHOIMAGERY.ORTHOPHOTOS", "jpeg"),
   }).addTo(carte);
   L.control.scale({ imperial: false }).addTo(carte);
+  return carte;
+}
+
+export function creerCarte(conteneur, choisir) {
+  const carte = creerFond(conteneur);
 
   const groupe = L.featureGroup().addTo(carte);
   const curseur = L.circleMarker([0, 0], { radius: 7, color: "#fff", weight: 3, fillColor: "#16241f", fillOpacity: 1, interactive: false });

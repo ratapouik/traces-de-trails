@@ -44,12 +44,13 @@ export function champ(libelle, entree, aide) {
 }
 
 /** Ouvre une boîte de dialogue ; « contenu » reçoit la fonction de fermeture. */
-export function dialogue(titre, contenu) {
-  const d = h("dialog", { "aria-label": titre });
+export function dialogue(titre, contenu, { classe, ouverture, fermeture } = {}) {
+  const d = h("dialog", { "aria-label": titre, class: classe });
   d.append(h("h2", {}, titre), contenu(() => d.close()));
-  d.addEventListener("close", () => d.remove());
+  d.addEventListener("close", () => { fermeture?.(); d.remove(); });
   document.body.append(d);
   d.showModal();
+  ouverture?.();
 }
 
 export function confirmer(titre, texte, libelle, action) {

@@ -94,6 +94,9 @@ export async function creerStockage(config) {
       const uid = await identifier();
       await setDoc(doc(refSous(id, "circuits")), nouveauCircuit(circuit, uid, origine));
     },
+    async enregistrerRevetement(id, circuit, revetement) {
+      await updateDoc(doc(refSous(id, "circuits"), circuit), { revetement });
+    },
     async supprimerCircuit(id, circuit) {
       await deleteDoc(doc(refSous(id, "circuits"), circuit));
     },

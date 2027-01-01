@@ -7,6 +7,10 @@
 // configuration donnée par la console Firebase. Ces valeurs ne sont pas des
 // secrets : ce sont les règles de firestore.rules qui protègent les données.
 export const config = {
+  // Service Overpass qui fournit les revêtements OpenStreetMap. Celui-ci accepte tous les projets ;
+  // prévenez-le si le site devient très fréquenté (https://overpass.private.coffee).
+  overpass: "https://overpass.private.coffee/api/interpreter",
+
   firebase: null,
   // firebase: {
   //   apiKey: "…",

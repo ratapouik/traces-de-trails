@@ -48,7 +48,13 @@ service cloud.firestore {
             (request.resource.data.origine == 'organisateur' && organisateur())
             || (request.resource.data.origine == 'usager' && voteOuvert(sortie))
           );
-        // Pas de modification : un circuit ne doit pas changer après avoir reçu des votes.
+        // Un circuit ne change pas après avoir reçu des votes. Seule exception : son auteur ou un
+        // organisateur y ajoute, une fois, le revêtement trouvé dans OpenStreetMap.
+        allow update: if request.auth != null
+          && (resource.data.uid == request.auth.uid || organisateur())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revetement'])
+          && resource.data.get('revetement', null) == null
+          && texte(request.resource.data.revetement, 2, 20000);
         allow delete: if organisateur()
           || (request.auth != null && resource.data.uid == request.auth.uid && voteOuvert(sortie));
       }

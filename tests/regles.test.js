@@ -76,3 +76,13 @@ test("circuit : jamais modifié, supprimé par son auteur ou un organisateur", a
   await assertFails(deleteDoc(doc(bdd("lea"), "sorties/close/circuits/c")));
   await assertSucceeds(deleteDoc(doc(bdd("chef"), "sorties/close/circuits/c")));
 });
+
+test("revêtement : ajouté une fois, par l'auteur ou un organisateur, sans rien changer d'autre", async () => {
+  const c = (uid, s = "s") => doc(bdd(uid), `sorties/${s}/circuits/c`);
+  await assertFails(updateDoc(c("bob"), { revetement: "d500" }));
+  await assertFails(updateDoc(c("lea"), { revetement: "d500", nom: "Autre" }));
+  await assertFails(updateDoc(c("lea"), { revetement: "x".repeat(20001) }));
+  await assertSucceeds(updateDoc(c("lea"), { revetement: "d500" }));
+  await assertFails(updateDoc(c("lea"), { revetement: "t500" }));
+  await assertSucceeds(updateDoc(c("chef", "close"), { revetement: "d500" }));
+});

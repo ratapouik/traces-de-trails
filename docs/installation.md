@@ -32,4 +32,5 @@ Connectez-vous ensuite par le lien **Organisateur** du site et publiez votre pre
 - **Une voix par navigateur.** Les usagers n'ont pas de compte : quelqu'un qui change d'appareil ou efface ses données peut voter à nouveau. C'est adapté à un groupe qui se connaît, pas à un scrutin officiel.
 - **Pas de validation préalable.** Une proposition est visible aussitôt. Vous pouvez la supprimer depuis la page de la sortie.
 - **Traces allégées.** Une trace trop détaillée est réduite à 4 000 points au plus. Horaires et fréquence cardiaque sont retirés. La distance et le dénivelé sont calculés avant cette réduction.
+- **Revêtement.** Il vient d'OpenStreetMap, par le service public Overpass de Private.coffee. Ce service est parfois saturé : le site réessaie, puis enregistre le résultat avec le circuit pour que les visiteurs suivants n'aient pas à attendre. L'enregistrement se fait quand l'auteur ou un organisateur ouvre la page de la sortie. L'adresse du service se change dans `site/config.js`.
 - **Quota gratuit de Firestore** : 50 000 lectures et 20 000 écritures par jour, 1 Gio stocké.

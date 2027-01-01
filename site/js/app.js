@@ -2,12 +2,15 @@ import { config } from "../config.js";
 import { aujourdhui, casesDuMois, clotureParDefaut, deIso, jourLong, jourSemaine, moisAnnee, moisCourt, momentCourt, versChampMoment } from "./dates.js";
 import { lireGpx, TAILLE_MAX_FICHIER, versGpx } from "./gpx.js";
 import { chiffres, couleur, creerCarte, etapes, lettre, profil } from "./circuits.js";
+import { ouvrirApercu } from "./apercu.js";
+import { chargerRevetement, coderTroncons } from "./revetement.js";
 import { annoncer, champ, confirmer, dialogue, executer, h } from "./dom.js";
 
 const contenu = document.getElementById("contenu");
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 const voteOuvert = (s) => s.statut === "ouverte" && Date.now() < s.finVote;
 let stockage;
+const recherches = new Set(); // circuits dont le revêtement a déjà été demandé
 let nettoyer = null; // libère la carte de la page quittée
 
 async function lireFichierGpx(fichier) {
@@ -199,10 +202,28 @@ async function pageSortie(id, estActuelle) {
       h("div", { class: "actions" },
         ouvert && h("button", { class: `bouton ${mien ? "vote" : ""}`, type: "button", "aria-pressed": String(mien), title: mien ? "Cliquer pour retirer votre vote" : null, onclick: voter },
           mien ? "✓ Votre choix" : "Voter pour ce circuit"),
+        h("button", { class: "bouton discret", type: "button", onclick: () => ouvrirApercu(c, (t) => garderRevetement(c, t)) }, "Pentes et revêtement"),
         h("button", { class: "bouton discret", type: "button", onclick: () => { choisir(c.id); if (choisi) zoneCarte.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }, "Voir sur la carte"),
         h("button", { class: "bouton discret", type: "button", onclick: telecharger }, "Télécharger le GPX"),
         stockage.organisateur && h("button", { class: "bouton discret", type: "button", onclick: retenir }, retenu ? "Ne plus retenir" : "Retenir ce circuit"),
         (stockage.organisateur || (c.uid === stockage.uid && ouvert)) && h("button", { class: "bouton discret danger-texte", type: "button", onclick: supprimer }, "Supprimer")));
+  }
+
+  // Le revêtement est cherché une fois, par l'auteur ou un organisateur, puis enregistré pour tous.
+  const peutGarder = (c) => !c.revetement && (c.uid === stockage.uid || (stockage.organisateur && !stockage.demo));
+  async function garderRevetement(c, troncons) {
+    if (!peutGarder(c)) return;
+    c.revetement = coderTroncons(troncons);
+    await stockage.enregistrerRevetement(id, c.id, c.revetement).catch(console.warn);
+  }
+  async function completerRevetements(circuits) {
+    for (const c of circuits.filter((x) => peutGarder(x) && !recherches.has(x.id))) {
+      if (!estActuelle()) return;
+      recherches.add(c.id);
+      try {
+        await garderRevetement(c, await chargerRevetement(c.trace, c.points, config.overpass));
+      } catch { /* service saturé : nouvel essai à l'ouverture de l'aperçu ou à la prochaine visite */ }
+    }
   }
 
   function barreOrganisateur(s) {
@@ -268,6 +289,8 @@ async function pageSortie(id, estActuelle) {
       vues.get(choisi)?.classList.add("actif");
     }
 
+    completerRevetements(circuits);
+
     const peutProposer = ouvert || stockage.organisateur;
     if (!peutProposer) zoneProposition.replaceChildren();
     else if (!zoneProposition.hasChildNodes()) zoneProposition.append(formulaireProposition(id, actualiser));
@@ -330,7 +353,7 @@ function formulaireProposition(id, apres) {
       });
     },
   },
-    champ("Fichier GPX", fichier, "Le tracé sera public. Si le départ est chez vous, coupez le début avant l'envoi. Les horaires et le cardio ne sont pas conservés."),
+    champ("Fichier GPX", fichier, "Le tracé sera public. Si le départ est chez vous, coupez le début avant l'envoi. Après l'envoi, il est comparé à OpenStreetMap pour connaître le revêtement. Les horaires et le cardio ne sont pas conservés."),
     apercu,
     champ("Nom du circuit", nom),
     champ("Votre prénom ou pseudo", auteur),
@@ -443,6 +466,7 @@ async function naviguer(premiere = false) {
       h("button", { class: "bouton", type: "button", onclick: () => naviguer() }, "Réessayer"));
   }
   if (!estActuelle()) return;
+  for (const d of document.querySelectorAll("dialog")) d.close(); // retour arrière avec une fenêtre ouverte
   nettoyer?.();
   nettoyer = null;
   contenu.replaceChildren(page);
