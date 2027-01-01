@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traces de trails</title>
+<meta name="description" content="Le calendrier des sorties trail : comparez les circuits sur la carte, votez ou proposez votre trace GPX.">
+<meta name="theme-color" content="#173f35">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="vendor/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete">
+  <div class="large">
+    <a class="marque" href="#/"><img src="icone.svg" alt="" width="34" height="34">Traces de trails</a>
+    <nav aria-label="Principale">
+      <a href="#/">Calendrier</a>
+      <a href="#/organisateur">Organisateur</a>
+    </nav>
+  </div>
+</header>
+<p id="demo" class="demo" hidden>Mode démonstration : les sorties sont fictives, vos votes et propositions restent dans ce navigateur.</p>
+<main id="contenu" class="large" tabindex="-1"><p class="attente">Chargement…</p></main>
+<div id="annonce" class="annonce" role="status" aria-live="polite"></div>
+<noscript><p class="large">Ce site a besoin de JavaScript pour afficher le calendrier et les cartes.</p></noscript>
+</body>
+</html>

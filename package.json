@@ -1,0 +1,17 @@
+{
+  "name": "traces-de-trails",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx http-server site -p 8080 -c-1",
+    "test": "node --test tests/gpx.test.js",
+    "test:regles": "firebase emulators:exec --only firestore --project demo-traces \"node --test tests/regles.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@xmldom/xmldom": "^0.9.12",
+    "firebase": "^13.5.1",
+    "firebase-tools": "^15.40.0",
+    "http-server": "^14.1.1"
+  }
+}
