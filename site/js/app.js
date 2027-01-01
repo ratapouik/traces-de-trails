@@ -221,8 +221,9 @@ async function pageSortie(id, estActuelle) {
       if (!estActuelle()) return;
       recherches.add(c.id);
       try {
-        await garderRevetement(c, await chargerRevetement(c.trace, c.points, config.overpass));
-      } catch { /* service saturé : nouvel essai à l'ouverture de l'aperçu ou à la prochaine visite */ }
+        const { troncons, manque } = await chargerRevetement(c.trace, c.points, config);
+        if (!manque) await garderRevetement(c, troncons);
+      } catch { /* services saturés : nouvel essai à l'ouverture de l'aperçu ou à la prochaine visite */ }
     }
   }
 
@@ -353,7 +354,7 @@ function formulaireProposition(id, apres) {
       });
     },
   },
-    champ("Fichier GPX", fichier, "Le tracé sera public. Si le départ est chez vous, coupez le début avant l'envoi. Après l'envoi, il est comparé à OpenStreetMap pour connaître le revêtement. Les horaires et le cardio ne sont pas conservés."),
+    champ("Fichier GPX", fichier, "Le tracé sera public. Si le départ est chez vous, coupez le début avant l'envoi. Après l'envoi, il est comparé aux cartes OpenStreetMap et IGN pour connaître le revêtement. Les horaires et le cardio ne sont pas conservés."),
     apercu,
     champ("Nom du circuit", nom),
     champ("Votre prénom ou pseudo", auteur),

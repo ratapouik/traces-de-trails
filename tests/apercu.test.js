@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classePente, pointA, sections } from "../site/js/pentes.js";
-import { bilan, classer, coderTroncons, decoderTroncons, dominant, rattacher, requete } from "../site/js/revetement.js";
+import { bilan, classer, classerIgn, coderTroncons, decoderTroncons, dominant, lireIgn, lireOsm, rattacher, requete } from "../site/js/revetement.js";
 
 // Trace plein nord : 1 m de distance = 1/111195 degré.
 const M = 1 / 111195;
@@ -38,17 +38,21 @@ test("classes de pente", () => {
 test("revêtement : saisi, déduit, ou inconnu", () => {
   assert.deepEqual(classer({ highway: "path", surface: "rock" }), { type: "rocher", deduit: false });
   assert.deepEqual(classer({ highway: "track", surface: "concrete:lanes" }), { type: "dur", deduit: false });
-  assert.deepEqual(classer({ highway: "track", tracktype: "grade3" }), { type: "gravier", deduit: true });
+  assert.deepEqual(classer({ highway: "track", tracktype: "grade3" }), { type: "gravier", deduit: true, observe: true });
   assert.deepEqual(classer({ highway: "residential" }), { type: "dur", deduit: true });
-  assert.deepEqual(classer({ highway: "path" }), { type: "imprecis", deduit: false });
+  assert.deepEqual(classer({ highway: "path" }), { type: "sentier", deduit: false });
+  assert.deepEqual(classer({ highway: "track" }), { type: "chemin", deduit: false });
+  assert.deepEqual(classerIgn("Route empierrée"), { type: "gravier", deduit: true });
+  assert.deepEqual(classerIgn("Route à 1 chaussée"), { type: "dur", deduit: true });
+  assert.deepEqual(classerIgn("Chemin"), { type: "chemin", deduit: false });
 });
 
 test("rattachement : suit le chemin parallèle, ignore la route croisée", () => {
-  const t = rattacher(trace(2000), [
+  const t = rattacher(trace(2000), { osm: lireOsm([
     chemin(1, { highway: "path", surface: "ground" }, [[5, 0], [5, 1000]]),
     chemin(2, { highway: "secondary", surface: "asphalt" }, [[-300, 500], [300, 500]]),
     chemin(3, { highway: "track", tracktype: "grade2" }, [[-8, 1000], [-8, 1500]]),
-  ]);
+  ]) });
   assert.deepEqual(t.map((x) => x.type), ["terre", "gravier", "absent"]);
   assert.ok(Math.abs(t[0].fin - 1000) <= 40 && Math.abs(t[1].fin - 1500) <= 40);
   const b = bilan(t);
@@ -57,8 +61,8 @@ test("rattachement : suit le chemin parallèle, ignore la route croisée", () =>
   assert.equal(dominant(t, 900, 1500), "gravier");
 });
 
-test("rattachement : aucune donnée OSM", () => {
-  assert.deepEqual(rattacher(trace(500), []), [{ debut: 0, fin: 500, type: "absent", deduit: false }]);
+test("rattachement : aucune donnée", () => {
+  assert.deepEqual(rattacher(trace(500), {}), [{ debut: 0, fin: 500, type: "absent", deduit: false }]);
 });
 
 test("requête : bornée même pour une longue trace", () => {
@@ -71,4 +75,25 @@ test("tronçons enregistrés : aller-retour, et texte abîmé refusé", () => {
   assert.equal(coderTroncons(t), "g500e,r1200");
   assert.deepEqual(decoderTroncons("g500e,r1200", 1200), t);
   for (const x of ["", null, "z12", "g500,r200", "g500,"]) assert.equal(decoderTroncons(x, 1200), null);
+});
+
+test("combinaison : OSM exact, puis IGN, puis estimation OSM", () => {
+  const ign = (id, nature, pts) => ({
+    properties: { cleabs: id, nature },
+    geometry: { type: "LineString", coordinates: chemin(0, {}, pts).geometry.map((p) => [p.lon, p.lat, 800]) },
+  });
+  const t = rattacher(trace(2500), {
+    osm: lireOsm([
+      chemin(1, { highway: "path", surface: "rock" }, [[0, 0], [0, 500]]),
+      chemin(2, { highway: "residential" }, [[0, 500], [0, 1000]]),
+      chemin(3, { highway: "track", tracktype: "grade5" }, [[0, 1500], [0, 2000]]),
+      chemin(4, { highway: "track", tracktype: "grade5" }, [[0, 2000], [0, 2500]]),
+    ]),
+    ign: lireIgn([
+      ign("a", "Chemin", [[2, 0], [2, 1000]]),
+      ign("b", "Sentier", [[2, 1000], [2, 1500]]),
+      ign("c", "Route à 1 chaussée", [[22, 2000], [22, 2500]]), // route voisine, pas celle de la trace
+    ]),
+  });
+  assert.deepEqual(t.map((x) => x.type), ["rocher", "chemin", "sentier", "terre"]);
 });

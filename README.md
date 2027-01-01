@@ -23,7 +23,7 @@ npm run test:regles    # règles de sécurité Firestore (Java 21 ou plus)
 | `site/js/gpx.js` | lecture, mesure et compression des traces |
 | `site/js/apercu.js` | fenêtre « Pentes et revêtement » |
 | `site/js/pentes.js` | sections et pentes moyennes |
-| `site/js/revetement.js` | rattachement aux chemins OpenStreetMap |
+| `site/js/revetement.js` | revêtement d'après OpenStreetMap et l'IGN |
 | `site/js/stockage-*.js` | Firebase, ou démonstration locale |
 | `firestore.rules` | qui peut lire et écrire quoi |
 

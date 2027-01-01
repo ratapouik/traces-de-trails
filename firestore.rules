@@ -49,7 +49,7 @@ service cloud.firestore {
             || (request.resource.data.origine == 'usager' && voteOuvert(sortie))
           );
         // Un circuit ne change pas après avoir reçu des votes. Seule exception : son auteur ou un
-        // organisateur y ajoute, une fois, le revêtement trouvé dans OpenStreetMap.
+        // organisateur y ajoute, une fois, le revêtement trouvé dans OpenStreetMap et à l'IGN.
         allow update: if request.auth != null
           && (resource.data.uid == request.auth.uid || organisateur())
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revetement'])

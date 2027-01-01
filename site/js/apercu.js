@@ -18,7 +18,7 @@ function pasRond(etendue, max) {
   return [1, 2, 5, 10].map((k) => k * p).find((v) => v >= brut);
 }
 
-/** « apresRecherche » reçoit les tronçons quand il a fallu interroger OpenStreetMap. */
+/** « apresRecherche » reçoit les tronçons quand il a fallu les chercher et que toutes les sources ont répondu. */
 export function ouvrirApercu(circuit, apresRecherche) {
   const { points } = circuit;
   const total = points.at(-1).m;
@@ -169,28 +169,38 @@ export function ouvrirApercu(circuit, apresRecherche) {
       h("td", {}, troncons ? REVETEMENTS[dominant(troncons, d.debut, d.fin)].nom : "…"))));
   }
 
-  function ecrireRevetement() {
+  const boutonReessayer = () => h("button", { class: "bouton discret", type: "button", onclick: charger }, "Réessayer");
+
+  function ecrireRevetement(...suite) {
     const b = bilan(troncons);
     blocRevetement.replaceChildren(
       h("ul", { class: "legende" }, b.types.map((t) => h("li", {},
         pastille(REVETEMENTS[t.type].couleur), h("strong", {}, `${Math.round(t.part * 100) || "< 1"} %`), ` ${REVETEMENTS[t.type].nom} (${km(t.metres)})`))),
-      b.deduit > 0.005 ? h("p", { class: "note" }, `Pour ${Math.max(1, Math.round(b.deduit * 100))} % du parcours, OSM n'indique pas le revêtement : il est estimé d'après le type de voie.`) : "");
+      b.deduit > 0.005 ? h("p", { class: "note" }, `Pour ${Math.max(1, Math.round(b.deduit * 100))} % du parcours, le revêtement est estimé d'après le type ou l'état de la voie.`) : "",
+      ...suite);
+  }
+
+  function recevoir(t, ...suite) {
+    troncons = t;
+    ecrireRevetement(...suite);
+    ecrireTableau();
+    tracer();
+    if (mode === "revetement") colorer();
   }
 
   async function charger() {
-    blocRevetement.replaceChildren(h("p", { class: "note", role: "status" }, "Recherche des revêtements dans OpenStreetMap… Cela peut prendre une minute."));
+    const attente = (texte) => h("p", { class: "note", role: "status" }, texte);
+    blocRevetement.replaceChildren(attente("Recherche des revêtements auprès de l'IGN et d'OpenStreetMap…"));
     try {
-      const t = await chargerRevetement(circuit.trace, points, config.overpass);
-      apresRecherche?.(t);
+      const { troncons: t, manque } = await chargerRevetement(circuit.trace, points, config, (premier) => {
+        if (zoneCarte.isConnected) recevoir(premier, attente("Premier résultat. La seconde source peut prendre une minute pour le préciser."));
+      });
+      if (!manque) apresRecherche?.(t);
       if (!zoneCarte.isConnected) return;
-      troncons = t;
-      ecrireRevetement();
-      ecrireTableau();
-      tracer();
-      if (mode === "revetement") colorer();
+      if (manque) recevoir(t, h("p", { class: "note" }, `${manque} ne répond pas pour le moment : résultat moins précis.`), boutonReessayer());
+      else recevoir(t);
     } catch (e) {
-      blocRevetement.replaceChildren(h("p", { class: "erreur-champ", role: "alert" }, e.message),
-        h("button", { class: "bouton discret", type: "button", onclick: charger }, "Réessayer"));
+      blocRevetement.replaceChildren(h("p", { class: "erreur-champ", role: "alert" }, e.message), boutonReessayer());
     }
   }
 
@@ -234,7 +244,7 @@ export function ouvrirApercu(circuit, apresRecherche) {
       h("div", { class: "defile" }, h("table", {},
         h("thead", {}, h("tr", {}, ["Km", "Pente", "Montée", "Descente", "Revêtement principal"].map((t) => h("th", { scope: "col" }, t)))),
         tableau))),
-    h("p", { class: "note" }, "Revêtements : © contributeurs OpenStreetMap, rattachés automatiquement à la trace. À vérifier avant de choisir ses chaussures.")),
+    h("p", { class: "note" }, "Revêtements : © contributeurs OpenStreetMap et © IGN (BD TOPO), rattachés automatiquement à la trace. À vérifier avant de choisir ses chaussures.")),
   {
     classe: "grand",
     ouverture() {
