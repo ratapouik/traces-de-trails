@@ -71,8 +71,8 @@ export function profil(points, teinte, survol) {
 
 const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
-/** Carte vide avec ses fonds au choix. */
-export function creerFond(conteneur) {
+/** Carte vide avec ses fonds au choix ; « fond » est celui affiché d'abord, « carte.fonds » les donne par nom. */
+export function creerFond(conteneur, fond = "OpenStreetMap") {
   const carte = L.map(conteneur, { zoomSnap: 0.5 }).setView([46.6, 2.4], 5);
   carte.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   const plan = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM });
@@ -85,13 +85,14 @@ export function creerFond(conteneur) {
       `&LAYER=${couche}&FORMAT=image/${format}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,
     { maxZoom: 19, attribution: '© <a href="https://www.ign.fr">IGN</a>' },
   );
-  plan.addTo(carte);
-  L.control.layers({
+  const fonds = carte.fonds = {
     OpenStreetMap: plan,
     "Relief (OpenTopoMap)": relief,
     "Plan IGN": ign("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "png"),
     "Photo aérienne IGN": ign("ORTHOIMAGERY.ORTHOPHOTOS", "jpeg"),
-  }).addTo(carte);
+  };
+  fonds[fond].addTo(carte);
+  L.control.layers(fonds).addTo(carte);
   L.control.scale({ imperial: false }).addTo(carte);
   return carte;
 }
@@ -105,8 +106,8 @@ export function creerCarte(conteneur, choisir) {
 
   return {
     carte,
-    /** circuits : [{ id, points, teinte, nom, repere }] */
-    dessiner(circuits) {
+    /** circuits : [{ id, points, teinte, nom, repere }] ; « departs » marque le départ de chacun, et pas du seul premier. */
+    dessiner(circuits, departs = false) {
       groupe.clearLayers();
       traces = new Map();
       for (const c of circuits) {
@@ -122,10 +123,9 @@ export function creerCarte(conteneur, choisir) {
         const g = L.featureGroup([bord, trait, plaque]).on("click", () => choisir(c.id)).addTo(groupe);
         traces.set(c.id, { g, bord, trait, plaque });
       }
-      if (circuits.length) {
-        const [lat, lon] = [circuits[0].points[0].lat, circuits[0].points[0].lon];
-        L.circleMarker([lat, lon], { radius: 6, color: "#16241f", weight: 3, fillColor: "#fff", fillOpacity: 1 })
-          .bindTooltip("Départ du circuit A").addTo(groupe);
+      for (const c of departs ? circuits : circuits.slice(0, 1)) {
+        L.circleMarker([c.points[0].lat, c.points[0].lon], { radius: 6, color: "#16241f", weight: 3, fillColor: "#fff", fillOpacity: 1 })
+          .bindTooltip(departs ? `Départ : ${c.nom}` : "Départ du circuit A").addTo(groupe);
       }
     },
     /** Met un circuit en avant ; null les montre tous à égalité. */

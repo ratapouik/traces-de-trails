@@ -1,18 +1,18 @@
 // Mode démonstration : mêmes fonctions que Firebase, mais tout reste dans ce navigateur.
-import { encoder, distance, denivele } from "./gpx.js";
+import { cleTrace, encoder, distance, denivele } from "./gpx.js";
 import { clotureParDefaut, versIso } from "./dates.js";
 
 const CLE = "traces-de-trails-demo";
 
 /** Boucle imaginaire, à but d'illustration uniquement. */
-function boucle(nom, auteur, commentaire, { rayon, graine, base, relief, origine = "organisateur" }) {
+function boucle(nom, auteur, commentaire, { rayon, graine, base, relief, origine = "organisateur", depart = [45.36, 5.78] }) {
   const points = [];
   for (let i = 0; i <= 400; i++) {
     const a = (i / 400) * 2 * Math.PI;
     const r = rayon * (1 + 0.28 * Math.sin(2 * a + graine) + 0.14 * Math.sin(5 * a + graine * 2) + 0.04 * Math.sin(17 * a));
     points.push({
-      lat: 45.36 + r * (Math.sin(a + graine) - Math.sin(graine)),
-      lon: 5.78 + 1.42 * r * (Math.cos(a + graine) - Math.cos(graine)),
+      lat: depart[0] + r * (Math.sin(a + graine) - Math.sin(graine)),
+      lon: depart[1] + 1.42 * r * (Math.cos(a + graine) - Math.cos(graine)),
       ele: Math.round(base + relief * (0.6 * (1 - Math.cos(a)) + 0.22 * Math.sin(3 * a + graine) + 0.07 * Math.sin(11 * a)) - relief * 0.22 * Math.sin(graine)),
     });
   }
@@ -37,8 +37,17 @@ function exemples() {
     [jour(34), "Gros dénivelé", "À définir selon le circuit", [C, A], []],
     [jour(-20), "Reprise en douceur", "Parking du col", [B, A], [0, 0, 1]],
   ];
+  const D = boucle("Tour du lac", "Camille", "Presque plat, idéal pour reprendre. Exemple fictif.", { rayon: 0.011, graine: 1.4, base: 440, relief: 90, depart: [45.43, 5.9] });
+  const E = boucle("Traversée des alpages", "Organisateur", "Longue journée en altitude. Exemple fictif : ne pas suivre sur le terrain.", { rayon: 0.036, graine: 5.2, base: 900, relief: 880, depart: [45.3, 5.93] });
   return {
     organisateur: false,
+    commentaires: {
+      [cleTrace(A.trace)]: [
+        { id: "m0", uid: "exemple", auteur: "Camille", texte: "Passage boueux après la pluie, prévoyez des chaussures qui accrochent.", creeLe: Date.now() - 6 * 864e5 },
+        { id: "m1", uid: "exemple", auteur: "Karim", texte: "Superbe vue en haut. Pas d'eau sur le parcours.", creeLe: Date.now() - 2 * 864e5 },
+      ],
+    },
+    traces: [[A, "Chartreuse"], [B, "Chartreuse"], [D, "Cluse de Chambéry"], [E, "Grésivaudan"]].map(([{ origine, ...t }, lieu], i) => ({ ...t, lieu, id: `trace${i}`, creeLe: i })),
     sorties: sorties.map(([date, titre, lieu, circuits, votes], n) => ({
       id: `exemple${n}`,
       date, titre, lieu, heure: "09:00", description: "Sortie d'exemple, pour découvrir le site.",
@@ -57,6 +66,8 @@ export async function creerStockage() {
     etat = JSON.parse(localStorage.getItem(CLE));
   } catch { /* stockage indisponible ou abîmé : on repart des exemples */ }
   etat ??= exemples();
+  etat.traces ??= exemples().traces; // démonstration enregistrée avant la bibliothèque
+  etat.commentaires ??= exemples().commentaires;
   const MOI = "moi";
   const sauver = () => {
     try {
@@ -120,6 +131,27 @@ export async function creerStockage() {
     },
     async modifierSortie(id, champs) { Object.assign(trouver(id), champs); sauver(); },
     async supprimerSortie(id) { etat.sorties = etat.sorties.filter((s) => s.id !== id); sauver(); },
+    async listerTraces() { return structuredClone(etat.traces); },
+    async ajouterTraces(traces) {
+      etat.traces.push(...traces.map((t) => ({ ...t, uid: MOI, id: crypto.randomUUID(), creeLe: Date.now() })));
+      sauver();
+    },
+    async garderRevetementTrace(id, revetement) {
+      const t = etat.traces.find((x) => x.id === id);
+      if (t) t.revetement = revetement;
+      sauver();
+    },
+    async supprimerTrace(id) { etat.traces = etat.traces.filter((t) => t.id !== id); sauver(); },
+    async compterCommentaires(cle) { return etat.commentaires[cle]?.length ?? 0; },
+    async listerCommentaires(cle) { return structuredClone(etat.commentaires[cle] ?? []); },
+    async commenter(cle, message) {
+      (etat.commentaires[cle] ??= []).push({ ...message, uid: MOI, id: crypto.randomUUID(), creeLe: Date.now() });
+      sauver();
+    },
+    async supprimerCommentaire(cle, id) {
+      etat.commentaires[cle] = etat.commentaires[cle].filter((m) => m.id !== id);
+      sauver();
+    },
     async connexion() { etat.organisateur = true; sauver(); },
     async deconnexion() { etat.organisateur = false; sauver(); },
   };

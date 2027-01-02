@@ -86,3 +86,44 @@ test("revêtement : ajouté une fois, par l'auteur ou un organisateur, sans rien
   await assertFails(updateDoc(c("lea"), { revetement: "t500" }));
   await assertSucceeds(updateDoc(c("chef", "close"), { revetement: "d500" }));
 });
+
+test("bibliothèque : lue par tous, enrichie par chacun à son nom, nettoyée par l'auteur ou un organisateur", async () => {
+  const trace = (uid, plus = {}) => {
+    const { origine, ...c } = circuit(uid);
+    return { ...c, lieu: "Chartreuse", ...plus };
+  };
+  const t = (uid, id = "t") => doc(bdd(uid), `traces/${id}`);
+  await assertSucceeds(setDoc(t("lea"), trace("lea")));
+  await assertSucceeds(getDoc(t()));
+  await assertFails(setDoc(t(null, "n"), trace("x")));
+  await assertFails(setDoc(t("bob", "n"), trace("lea")));
+  await assertFails(setDoc(t("bob", "n"), trace("bob", { lieu: "x".repeat(81) })));
+  await assertFails(setDoc(t("bob", "n"), circuit("bob")));
+  await assertFails(setDoc(doc(bdd("bob"), "sorties/s/circuits/n"), trace("bob")));
+  await assertFails(updateDoc(t("lea"), { nom: "Autre" }));
+  await assertFails(updateDoc(t("bob"), { revetement: "d500" }));
+  await assertSucceeds(updateDoc(t("lea"), { revetement: "d500" }));
+  await assertFails(deleteDoc(t("bob")));
+  await assertSucceeds(deleteDoc(t("lea")));
+  await assertSucceeds(setDoc(t("lea"), trace("lea")));
+  await assertSucceeds(deleteDoc(t("chef")));
+});
+
+test("commentaires : lus par tous, signés de leur auteur, jamais modifiés, supprimés par lui ou un organisateur", async () => {
+  const cle = "0123456789abcdef";
+  const m = (uid, id = "m", c = cle) => doc(bdd(uid), `commentaires/${c}/messages/${id}`);
+  const avis = (uid, plus = {}) => ({ auteur: "Léa", texte: "Boueux", uid, creeLe: serverTimestamp(), ...plus });
+  await assertSucceeds(setDoc(m("lea"), avis("lea")));
+  await assertSucceeds(getDoc(m()));
+  await assertFails(setDoc(m(null, "n"), avis("x")));
+  await assertFails(setDoc(m("bob", "n"), avis("lea")));
+  await assertFails(setDoc(m("bob", "n"), avis("bob", { texte: "" })));
+  await assertFails(setDoc(m("bob", "n"), avis("bob", { texte: "x".repeat(1001) })));
+  await assertFails(setDoc(m("bob", "n"), avis("bob", { lien: "x" })));
+  await assertFails(setDoc(m("bob", "n", "autre"), avis("bob")));
+  await assertFails(updateDoc(m("lea"), { texte: "Sec" }));
+  await assertFails(deleteDoc(m("bob")));
+  await assertSucceeds(deleteDoc(m("lea")));
+  await assertSucceeds(setDoc(m("lea"), avis("lea")));
+  await assertSucceeds(deleteDoc(m("chef")));
+});

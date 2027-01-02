@@ -10,7 +10,7 @@ import {
 } from "../vendor/firebase/firebase-firestore-lite.js";
 
 const MESSAGES = {
-  "permission-denied": "Action refusée : le vote est peut-être clos, ou ce compte n'a pas les droits.",
+  "permission-denied": "Action refusée : le vote est peut-être clos, ce compte n'a pas les droits, ou les règles Firebase ne sont pas à jour.",
   "resource-exhausted": "Le quota gratuit du jour est atteint. Réessayez demain.",
   unavailable: "Connexion impossible. Vérifiez votre réseau puis réessayez.",
   "auth/network-request-failed": "Connexion impossible. Vérifiez votre réseau puis réessayez.",
@@ -59,6 +59,8 @@ export async function creerStockage(config) {
   const refSous = (id, type) => collection(bdd, "sorties", id, type);
   const lireSortie = (d) => ({ ...d.data(), id: d.id, finVote: d.data().finVote.toMillis() });
   const ecrireSortie = (s) => ({ ...s, finVote: Timestamp.fromMillis(s.finVote) });
+  const lireDate = (d) => ({ ...d.data(), id: d.id, creeLe: d.data().creeLe.toMillis() });
+  const refMessages = (cle) => collection(bdd, "commentaires", cle, "messages");
   const nouveauCircuit = (c, uid, origine) => ({ ...c, uid, origine, creeLe: serverTimestamp() });
 
   const api = {
@@ -79,7 +81,7 @@ export async function creerStockage(config) {
       return {
         sortie: lireSortie(s),
         circuits: c.docs
-          .map((d) => ({ ...d.data(), id: d.id, creeLe: d.data().creeLe.toMillis() }))
+          .map(lireDate)
           .sort((a, b) => a.creeLe - b.creeLe || a.id.localeCompare(b.id)),
         votes: v.docs.map((d) => ({ uid: d.id, circuit: d.data().circuit })),
       };
@@ -123,6 +125,34 @@ export async function creerStockage(config) {
         refs.slice(i, i + 400).forEach((r) => lot.delete(r));
         await lot.commit();
       }
+    },
+    async listerTraces() {
+      return (await getDocs(collection(bdd, "traces"))).docs.map(lireDate);
+    },
+    async ajouterTraces(traces) {
+      const uid = await identifier();
+      const lot = writeBatch(bdd);
+      for (const t of traces) lot.set(doc(collection(bdd, "traces")), { ...t, uid, creeLe: serverTimestamp() });
+      await lot.commit();
+    },
+    async garderRevetementTrace(id, revetement) {
+      await updateDoc(doc(bdd, "traces", id), { revetement });
+    },
+    async supprimerTrace(id) {
+      await deleteDoc(doc(bdd, "traces", id));
+    },
+    async compterCommentaires(cle) {
+      return (await getCount(refMessages(cle))).data().count;
+    },
+    async listerCommentaires(cle) {
+      return (await getDocs(refMessages(cle))).docs.map(lireDate).sort((a, b) => a.creeLe - b.creeLe);
+    },
+    async commenter(cle, message) {
+      const uid = await identifier();
+      await setDoc(doc(refMessages(cle)), { ...message, uid, creeLe: serverTimestamp() });
+    },
+    async supprimerCommentaire(cle, id) {
+      await deleteDoc(doc(refMessages(cle), id));
     },
     async connexion(email, motDePasse) {
       await signInWithEmailAndPassword(auth, email, motDePasse);

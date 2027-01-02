@@ -10,6 +10,7 @@ const format = (options) => {
   return (d) => f.format(d);
 };
 export const jourLong = format({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
+export const jourMoisAnnee = format({ day: "numeric", month: "long", year: "numeric" });
 export const jourSemaine = format({ weekday: "short" });
 export const moisCourt = format({ month: "short" });
 export const moisAnnee = format({ month: "long", year: "numeric" });
