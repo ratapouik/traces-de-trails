@@ -162,6 +162,19 @@ export function decoder(texte) {
   return points;
 }
 
+/** Identifiant court d'un tracé : deux copies du même tracé ont la même clé (hachage cyrb53). */
+export function cleTrace(trace) {
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < trace.length; i++) {
+    const c = trace.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return [b, a].map((n) => (n >>> 0).toString(16).padStart(8, "0")).join("");
+}
+
 /**
  * Lit un fichier GPX et renvoie { nom, distance, dplus, dmoins, trace }.
  * Seules les positions et altitudes sont conservées : ni horaires, ni capteurs.

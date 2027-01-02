@@ -108,3 +108,22 @@ test("bibliothèque : lue par tous, enrichie par chacun à son nom, nettoyée pa
   await assertSucceeds(setDoc(t("lea"), trace("lea")));
   await assertSucceeds(deleteDoc(t("chef")));
 });
+
+test("commentaires : lus par tous, signés de leur auteur, jamais modifiés, supprimés par lui ou un organisateur", async () => {
+  const cle = "0123456789abcdef";
+  const m = (uid, id = "m", c = cle) => doc(bdd(uid), `commentaires/${c}/messages/${id}`);
+  const avis = (uid, plus = {}) => ({ auteur: "Léa", texte: "Boueux", uid, creeLe: serverTimestamp(), ...plus });
+  await assertSucceeds(setDoc(m("lea"), avis("lea")));
+  await assertSucceeds(getDoc(m()));
+  await assertFails(setDoc(m(null, "n"), avis("x")));
+  await assertFails(setDoc(m("bob", "n"), avis("lea")));
+  await assertFails(setDoc(m("bob", "n"), avis("bob", { texte: "" })));
+  await assertFails(setDoc(m("bob", "n"), avis("bob", { texte: "x".repeat(1001) })));
+  await assertFails(setDoc(m("bob", "n"), avis("bob", { lien: "x" })));
+  await assertFails(setDoc(m("bob", "n", "autre"), avis("bob")));
+  await assertFails(updateDoc(m("lea"), { texte: "Sec" }));
+  await assertFails(deleteDoc(m("bob")));
+  await assertSucceeds(deleteDoc(m("lea")));
+  await assertSucceeds(setDoc(m("lea"), avis("lea")));
+  await assertSucceeds(deleteDoc(m("chef")));
+});

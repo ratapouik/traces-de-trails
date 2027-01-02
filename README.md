@@ -20,6 +20,7 @@ npm run test:regles    # règles de sécurité Firestore (Java 21 ou plus)
 | `site/config.js` | réglages, dont Firebase |
 | `site/js/app.js` | pages et navigation |
 | `site/js/bibliotheque.js` | bibliothèque de traces |
+| `site/js/commentaires.js` | commentaires sur les circuits |
 | `site/js/filtres.js` | recherche et tri de la bibliothèque |
 | `site/js/commun.js` | aides partagées entre les pages |
 | `site/js/circuits.js` | carte, profil, chiffres |

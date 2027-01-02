@@ -4,6 +4,7 @@ import { chiffres, couleur, creerCarte, etapes, km, lettre, profil } from "./cir
 import { ouvrirApercu } from "./apercu.js";
 import { coderTroncons } from "./revetement.js";
 import { AIDE_GPX, champPrenom, entreeGpx, lireFichierGpx, pluriel, retenirPrenom, seulTrace, telechargerGpx, voteOuvert } from "./commun.js";
+import { boutonCommentaires } from "./commentaires.js";
 import { filtrer, TRANCHES, TRIS } from "./filtres.js";
 import { annoncer, champ, confirmer, dialogue, executer, h } from "./dom.js";
 
@@ -176,6 +177,7 @@ export async function pageBibliotheque(stockage, estActuelle) {
       h("div", { class: "actions" },
         bouton("Proposer pour une sortie", (e) => executer(e.currentTarget, () => proposerPourSortie(stockage, t)), ""),
         bouton("Pentes et revêtement", () => ouvrirApercu(t, garder)),
+        boutonCommentaires(stockage, t),
         bouton("Voir sur la carte", () => { choisir(t.id); if (choisie) zoneCarte.scrollIntoView({ behavior: "smooth", block: "nearest" }); }),
         bouton("Télécharger le GPX", () => telechargerGpx(t)),
         (stockage.organisateur || t.uid === stockage.uid) && bouton("Supprimer", supprimer, "discret danger-texte")));

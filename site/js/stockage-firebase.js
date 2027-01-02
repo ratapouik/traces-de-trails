@@ -59,7 +59,8 @@ export async function creerStockage(config) {
   const refSous = (id, type) => collection(bdd, "sorties", id, type);
   const lireSortie = (d) => ({ ...d.data(), id: d.id, finVote: d.data().finVote.toMillis() });
   const ecrireSortie = (s) => ({ ...s, finVote: Timestamp.fromMillis(s.finVote) });
-  const lireCircuit = (d) => ({ ...d.data(), id: d.id, creeLe: d.data().creeLe.toMillis() });
+  const lireDate = (d) => ({ ...d.data(), id: d.id, creeLe: d.data().creeLe.toMillis() });
+  const refMessages = (cle) => collection(bdd, "commentaires", cle, "messages");
   const nouveauCircuit = (c, uid, origine) => ({ ...c, uid, origine, creeLe: serverTimestamp() });
 
   const api = {
@@ -80,7 +81,7 @@ export async function creerStockage(config) {
       return {
         sortie: lireSortie(s),
         circuits: c.docs
-          .map(lireCircuit)
+          .map(lireDate)
           .sort((a, b) => a.creeLe - b.creeLe || a.id.localeCompare(b.id)),
         votes: v.docs.map((d) => ({ uid: d.id, circuit: d.data().circuit })),
       };
@@ -126,7 +127,7 @@ export async function creerStockage(config) {
       }
     },
     async listerTraces() {
-      return (await getDocs(collection(bdd, "traces"))).docs.map(lireCircuit);
+      return (await getDocs(collection(bdd, "traces"))).docs.map(lireDate);
     },
     async ajouterTraces(traces) {
       const uid = await identifier();
@@ -139,6 +140,19 @@ export async function creerStockage(config) {
     },
     async supprimerTrace(id) {
       await deleteDoc(doc(bdd, "traces", id));
+    },
+    async compterCommentaires(cle) {
+      return (await getCount(refMessages(cle))).data().count;
+    },
+    async listerCommentaires(cle) {
+      return (await getDocs(refMessages(cle))).docs.map(lireDate).sort((a, b) => a.creeLe - b.creeLe);
+    },
+    async commenter(cle, message) {
+      const uid = await identifier();
+      await setDoc(doc(refMessages(cle)), { ...message, uid, creeLe: serverTimestamp() });
+    },
+    async supprimerCommentaire(cle, id) {
+      await deleteDoc(doc(refMessages(cle), id));
     },
     async connexion(email, motDePasse) {
       await signInWithEmailAndPassword(auth, email, motDePasse);

@@ -101,5 +101,19 @@ service cloud.firestore {
       allow delete: if organisateur()
         || (request.auth != null && resource.data.uid == request.auth.uid);
     }
+
+    // Commentaires d'un tracé, communs à la bibliothèque et aux sorties. « cle » est calculée à partir du tracé.
+    match /commentaires/{cle}/messages/{message} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && cle.matches('^[0-9a-f]{16}$')
+        && request.resource.data.keys().hasOnly(['auteur', 'texte', 'uid', 'creeLe'])
+        && texte(request.resource.data.auteur, 1, 40)
+        && texte(request.resource.data.texte, 1, 1000)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.creeLe == request.time;
+      allow delete: if organisateur()
+        || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
   }
 }

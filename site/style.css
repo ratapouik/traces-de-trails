@@ -133,6 +133,17 @@ main { padding-block: 2rem 4rem; }
 
 .colonne > h2 { margin-bottom: .75rem; }
 
+/* Commentaires */
+.discussion > h2 { padding-right: 3rem; }
+.messages { list-style: none; margin: 0 0 1.25rem; padding: 0; }
+.messages li { padding: .75rem 0; border-bottom: 1px solid var(--filet); }
+.messages p { margin: 0; }
+.signature { color: var(--gris); font-size: .95rem; }
+.signature strong { color: var(--encre); }
+.texte { white-space: pre-line; }
+.lien { min-height: 44px; padding: 0; border: 0; background: none; font: 600 .95rem/1 Barlow, sans-serif; text-decoration: underline; cursor: pointer; }
+.lien.danger-texte { color: var(--alerte); }
+
 /* Formulaires */
 .proposition, .panneau { margin-block: 1rem 1.5rem; padding: 1.25rem; background: var(--blanc); border: 1px solid var(--filet); border-radius: 6px; }
 .proposition h2 { margin-bottom: .4rem; }

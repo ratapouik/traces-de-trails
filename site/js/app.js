@@ -5,6 +5,7 @@ import { ouvrirApercu } from "./apercu.js";
 import { chargerRevetement, coderTroncons } from "./revetement.js";
 import { AIDE_GPX, champPrenom, entreeGpx, lireFichierGpx, pluriel, retenirPrenom, seulTrace, telechargerGpx, voteOuvert } from "./commun.js";
 import { choisirTrace, pageBibliotheque, rangerCircuit } from "./bibliotheque.js";
+import { boutonCommentaires } from "./commentaires.js";
 import { annoncer, champ, confirmer, dialogue, executer, h } from "./dom.js";
 
 const contenu = document.getElementById("contenu");
@@ -187,6 +188,7 @@ async function pageSortie(id, estActuelle) {
         ouvert && h("button", { class: `bouton ${mien ? "vote" : ""}`, type: "button", "aria-pressed": String(mien), title: mien ? "Cliquer pour retirer votre vote" : null, onclick: voter },
           mien ? "✓ Votre choix" : "Voter pour ce circuit"),
         h("button", { class: "bouton discret", type: "button", onclick: () => ouvrirApercu(c, (t) => garderRevetement(c, t)) }, "Pentes et revêtement"),
+        boutonCommentaires(stockage, c),
         h("button", { class: "bouton discret", type: "button", onclick: () => { choisir(c.id); if (choisi) zoneCarte.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }, "Voir sur la carte"),
         h("button", { class: "bouton discret", type: "button", onclick: () => telechargerGpx(c) }, "Télécharger le GPX"),
         stockage.organisateur && h("button", { class: "bouton discret", type: "button", onclick: ranger }, "Garder dans la bibliothèque"),

@@ -1,5 +1,5 @@
 // Mode démonstration : mêmes fonctions que Firebase, mais tout reste dans ce navigateur.
-import { encoder, distance, denivele } from "./gpx.js";
+import { cleTrace, encoder, distance, denivele } from "./gpx.js";
 import { clotureParDefaut, versIso } from "./dates.js";
 
 const CLE = "traces-de-trails-demo";
@@ -41,6 +41,12 @@ function exemples() {
   const E = boucle("Traversée des alpages", "Organisateur", "Longue journée en altitude. Exemple fictif : ne pas suivre sur le terrain.", { rayon: 0.036, graine: 5.2, base: 900, relief: 880, depart: [45.3, 5.93] });
   return {
     organisateur: false,
+    commentaires: {
+      [cleTrace(A.trace)]: [
+        { id: "m0", uid: "exemple", auteur: "Camille", texte: "Passage boueux après la pluie, prévoyez des chaussures qui accrochent.", creeLe: Date.now() - 6 * 864e5 },
+        { id: "m1", uid: "exemple", auteur: "Karim", texte: "Superbe vue en haut. Pas d'eau sur le parcours.", creeLe: Date.now() - 2 * 864e5 },
+      ],
+    },
     traces: [[A, "Chartreuse"], [B, "Chartreuse"], [D, "Cluse de Chambéry"], [E, "Grésivaudan"]].map(([{ origine, ...t }, lieu], i) => ({ ...t, lieu, id: `trace${i}`, creeLe: i })),
     sorties: sorties.map(([date, titre, lieu, circuits, votes], n) => ({
       id: `exemple${n}`,
@@ -61,6 +67,7 @@ export async function creerStockage() {
   } catch { /* stockage indisponible ou abîmé : on repart des exemples */ }
   etat ??= exemples();
   etat.traces ??= exemples().traces; // démonstration enregistrée avant la bibliothèque
+  etat.commentaires ??= exemples().commentaires;
   const MOI = "moi";
   const sauver = () => {
     try {
@@ -135,6 +142,16 @@ export async function creerStockage() {
       sauver();
     },
     async supprimerTrace(id) { etat.traces = etat.traces.filter((t) => t.id !== id); sauver(); },
+    async compterCommentaires(cle) { return etat.commentaires[cle]?.length ?? 0; },
+    async listerCommentaires(cle) { return structuredClone(etat.commentaires[cle] ?? []); },
+    async commenter(cle, message) {
+      (etat.commentaires[cle] ??= []).push({ ...message, uid: MOI, id: crypto.randomUUID(), creeLe: Date.now() });
+      sauver();
+    },
+    async supprimerCommentaire(cle, id) {
+      etat.commentaires[cle] = etat.commentaires[cle].filter((m) => m.id !== id);
+      sauver();
+    },
     async connexion() { etat.organisateur = true; sauver(); },
     async deconnexion() { etat.organisateur = false; sauver(); },
   };
