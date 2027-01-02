@@ -181,25 +181,57 @@ export function decoderTroncons(texte, total) {
   return troncons;
 }
 
-// Le service public est souvent saturé quelques secondes : on insiste un peu, sans le harceler.
-const ATTENTES = [4, 8, 12, 16];
+// Panne passagère du service public : deux nouveaux essais, pas plus.
+const ATTENTES = [4, 12];
 const patienter = (secondes) => new Promise((ok) => setTimeout(ok, secondes * 1000));
 
-async function interrogerOsm(points, serveur) {
+// Quand le service refuse (429), chaque demande prolonge le blocage : on n'envoie plus rien avant la fin de la pause.
+// Elle est gardée dans le navigateur, pour tenir aussi après un rechargement de la page.
+const CLE_PAUSE = "pause-overpass";
+const PAUSE = 600; // secondes, si le service ne dit pas combien de temps attendre
+const PAUSE_COUPURE = 60; // le navigateur cache parfois un refus derrière une simple erreur réseau
+let finPause = 0;
+
+/** Secondes à attendre d'après la réponse : en-tête Retry-After, ou « blocked for 6.9 hours ». */
+export function dureePause(entete, texte) {
+  const secondes = Number(entete);
+  if (secondes > 0) return secondes;
+  const [, n, unite] = /blocked for ([\d.]+)\s*(second|minute|hour|day)/i.exec(texte) ?? [];
+  return Number(n) * { second: 1, minute: 60, hour: 3600, day: 86400 }[unite?.toLowerCase()] || PAUSE;
+}
+function suspendre(secondes) {
+  finPause = Date.now() + secondes * 1000;
+  try { localStorage.setItem(CLE_PAUSE, String(finPause)); } catch { /* stockage bloqué : la pause tient jusqu'au rechargement */ }
+}
+function enPause() {
+  let gardee = 0;
+  try { gardee = Number(localStorage.getItem(CLE_PAUSE)) || 0; } catch { /* stockage bloqué */ }
+  return Date.now() < Math.max(finPause, gardee);
+}
+
+export async function interrogerOsm(points, serveur, attentes = ATTENTES) {
   for (let essai = 0; ; essai++) {
-    const r = await fetch(serveur, {
-      method: "POST",
-      body: new URLSearchParams({ data: requete(points) }),
-      signal: AbortSignal.timeout(60000),
-    });
+    if (enPause()) throw new Error("Overpass : en pause après un refus");
+    let r;
+    try {
+      r = await fetch(serveur, {
+        method: "POST",
+        body: new URLSearchParams({ data: requete(points) }),
+        signal: AbortSignal.timeout(60000),
+      });
+    } catch (e) {
+      suspendre(PAUSE_COUPURE);
+      throw e;
+    }
     if (r.ok) {
       const donnees = await r.json();
       // Overpass signale un dépassement de temps par une remarque, avec un résultat incomplet.
       if (/error/i.test(donnees.remark ?? "")) throw new Error(donnees.remark);
       return lireOsm(donnees.elements);
     }
-    if (![429, 502, 503, 504].includes(r.status) || essai === ATTENTES.length) throw new Error(`Overpass : ${r.status}`);
-    await patienter(ATTENTES[essai] + Math.random() * 2);
+    if (r.status === 429) suspendre(dureePause(r.headers.get("Retry-After"), await r.text().catch(() => "")));
+    if (![502, 503, 504].includes(r.status) || essai === attentes.length) throw new Error(`Overpass : ${r.status}`);
+    await patienter(attentes[essai] * (1 + Math.random() / 2));
   }
 }
 
