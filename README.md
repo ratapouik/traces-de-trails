@@ -1,6 +1,6 @@
 # Traces de trails
 
-Un calendrier de sorties trail. L'organisateur propose des dates et des circuits GPX ; les usagers comparent les tracés sur la carte, votent, ou importent leur propre trace.
+Un calendrier de sorties trail. L'organisateur propose des dates et des circuits GPX ; les usagers comparent les tracés sur la carte, votent, ou importent leur propre trace. Une bibliothèque garde des traces hors du calendrier, à reprendre pour une sortie.
 
 Le site est statique, sans étape de compilation, et publié par GitHub Pages. Les votes et les circuits sont stockés dans Firebase. Sans configuration Firebase, il tourne en mode démonstration.
 
@@ -19,6 +19,9 @@ npm run test:regles    # règles de sécurité Firestore (Java 21 ou plus)
 | --- | --- |
 | `site/config.js` | réglages, dont Firebase |
 | `site/js/app.js` | pages et navigation |
+| `site/js/bibliotheque.js` | bibliothèque de traces |
+| `site/js/filtres.js` | recherche et tri de la bibliothèque |
+| `site/js/commun.js` | aides partagées entre les pages |
 | `site/js/circuits.js` | carte, profil, chiffres |
 | `site/js/gpx.js` | lecture, mesure et compression des traces |
 | `site/js/apercu.js` | fenêtre « Pentes et revêtement » |

@@ -19,6 +19,28 @@ service cloud.firestore {
       return s.statut == 'ouverte' && request.time < s.finVote;
     }
 
+    // « propre » : le champ que les circuits d'une sortie et les traces de la bibliothèque n'ont pas en commun.
+    function circuitValide(d, propre) {
+      return d.keys().hasOnly(['nom', 'auteur', 'commentaire', 'distance', 'dplus', 'dmoins', 'trace', 'uid', 'creeLe', propre])
+        && texte(d.nom, 1, 80)
+        && texte(d.auteur, 1, 40)
+        && texte(d.commentaire, 0, 500)
+        && d.distance is int && d.distance >= 100 && d.distance < 1000000
+        && (d.dplus == null || (d.dplus is int && d.dplus >= 0))
+        && (d.dmoins == null || (d.dmoins is int && d.dmoins >= 0))
+        && texte(d.trace, 5, 120000)
+        && d.uid == request.auth.uid
+        && d.creeLe == request.time;
+    }
+
+    function revetementAjoute() {
+      return request.auth != null
+        && (resource.data.uid == request.auth.uid || organisateur())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revetement'])
+        && resource.data.get('revetement', null) == null
+        && texte(request.resource.data.revetement, 2, 20000);
+    }
+
     match /admins/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
@@ -43,33 +65,16 @@ service cloud.firestore {
       match /circuits/{circuit} {
         allow read: if true;
         allow create: if request.auth != null
-          && circuitValide(request.resource.data)
+          && circuitValide(request.resource.data, 'origine')
           && (
             (request.resource.data.origine == 'organisateur' && organisateur())
             || (request.resource.data.origine == 'usager' && voteOuvert(sortie))
           );
         // Un circuit ne change pas après avoir reçu des votes. Seule exception : son auteur ou un
         // organisateur y ajoute, une fois, le revêtement trouvé dans OpenStreetMap et à l'IGN.
-        allow update: if request.auth != null
-          && (resource.data.uid == request.auth.uid || organisateur())
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revetement'])
-          && resource.data.get('revetement', null) == null
-          && texte(request.resource.data.revetement, 2, 20000);
+        allow update: if revetementAjoute();
         allow delete: if organisateur()
           || (request.auth != null && resource.data.uid == request.auth.uid && voteOuvert(sortie));
-      }
-
-      function circuitValide(d) {
-        return d.keys().hasOnly(['nom', 'auteur', 'commentaire', 'distance', 'dplus', 'dmoins', 'trace', 'origine', 'uid', 'creeLe'])
-          && texte(d.nom, 1, 80)
-          && texte(d.auteur, 1, 40)
-          && texte(d.commentaire, 0, 500)
-          && d.distance is int && d.distance >= 100 && d.distance < 1000000
-          && (d.dplus == null || (d.dplus is int && d.dplus >= 0))
-          && (d.dmoins == null || (d.dmoins is int && d.dmoins >= 0))
-          && texte(d.trace, 5, 120000)
-          && d.uid == request.auth.uid
-          && d.creeLe == request.time;
       }
 
       // L'identifiant du vote est celui du votant : une seule voix par sortie.
@@ -84,6 +89,17 @@ service cloud.firestore {
         allow delete: if organisateur()
           || (request.auth != null && request.auth.uid == uid && voteOuvert(sortie));
       }
+    }
+
+    // Bibliothèque. Pour la réserver à l'organisateur, ajoutez « && organisateur() » à la création.
+    match /traces/{trace} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && circuitValide(request.resource.data, 'lieu')
+        && texte(request.resource.data.lieu, 0, 80);
+      allow update: if revetementAjoute();
+      allow delete: if organisateur()
+        || (request.auth != null && resource.data.uid == request.auth.uid);
     }
   }
 }

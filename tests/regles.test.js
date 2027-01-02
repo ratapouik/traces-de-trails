@@ -86,3 +86,25 @@ test("revêtement : ajouté une fois, par l'auteur ou un organisateur, sans rien
   await assertFails(updateDoc(c("lea"), { revetement: "t500" }));
   await assertSucceeds(updateDoc(c("chef", "close"), { revetement: "d500" }));
 });
+
+test("bibliothèque : lue par tous, enrichie par chacun à son nom, nettoyée par l'auteur ou un organisateur", async () => {
+  const trace = (uid, plus = {}) => {
+    const { origine, ...c } = circuit(uid);
+    return { ...c, lieu: "Chartreuse", ...plus };
+  };
+  const t = (uid, id = "t") => doc(bdd(uid), `traces/${id}`);
+  await assertSucceeds(setDoc(t("lea"), trace("lea")));
+  await assertSucceeds(getDoc(t()));
+  await assertFails(setDoc(t(null, "n"), trace("x")));
+  await assertFails(setDoc(t("bob", "n"), trace("lea")));
+  await assertFails(setDoc(t("bob", "n"), trace("bob", { lieu: "x".repeat(81) })));
+  await assertFails(setDoc(t("bob", "n"), circuit("bob")));
+  await assertFails(setDoc(doc(bdd("bob"), "sorties/s/circuits/n"), trace("bob")));
+  await assertFails(updateDoc(t("lea"), { nom: "Autre" }));
+  await assertFails(updateDoc(t("bob"), { revetement: "d500" }));
+  await assertSucceeds(updateDoc(t("lea"), { revetement: "d500" }));
+  await assertFails(deleteDoc(t("bob")));
+  await assertSucceeds(deleteDoc(t("lea")));
+  await assertSucceeds(setDoc(t("lea"), trace("lea")));
+  await assertSucceeds(deleteDoc(t("chef")));
+});

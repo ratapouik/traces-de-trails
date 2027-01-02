@@ -31,6 +31,8 @@ Connectez-vous ensuite par le lien **Organisateur** du site et publiez votre pre
 
 - **Une voix par navigateur.** Les usagers n'ont pas de compte : quelqu'un qui change d'appareil ou efface ses données peut voter à nouveau. C'est adapté à un groupe qui se connaît, pas à un scrutin officiel.
 - **Pas de validation préalable.** Une proposition est visible aussitôt. Vous pouvez la supprimer depuis la page de la sortie.
+- **Bibliothèque ouverte à tous.** Chacun peut y ajouter des traces ; seuls leur auteur, depuis le même navigateur, et l'organisateur peuvent les supprimer. Une trace reprise pour une sortie y est copiée : la supprimer de la bibliothèque ne change pas la sortie.
+- **Mise à jour des règles.** Quand `firestore.rules` change, publiez-le dans l'onglet **Rules** avant de mettre le site à jour (étape 2.5).
 - **Traces allégées.** Une trace trop détaillée est réduite à 4 000 points au plus. Horaires et fréquence cardiaque sont retirés. La distance et le dénivelé sont calculés avant cette réduction.
 - **Revêtement.** Le site affiche le revêtement exact d'OpenStreetMap quand il est saisi, sinon l'état du sol relevé dans OpenStreetMap ou le type de voie de la BD TOPO de l'IGN (France seulement). OpenStreetMap est interrogé par le service public Overpass de Private.coffee, parfois saturé : le site réessaie, puis enregistre le résultat avec le circuit quand les deux sources ont répondu. L'enregistrement se fait quand l'auteur ou un organisateur ouvre la page de la sortie. Les adresses des services se changent dans `site/config.js`.
 - **Quota gratuit de Firestore** : 50 000 lectures et 20 000 écritures par jour, 1 Gio stocké.

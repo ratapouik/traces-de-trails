@@ -105,8 +105,8 @@ export function creerCarte(conteneur, choisir) {
 
   return {
     carte,
-    /** circuits : [{ id, points, teinte, nom, repere }] */
-    dessiner(circuits) {
+    /** circuits : [{ id, points, teinte, nom, repere }] ; « departs » marque le départ de chacun, et pas du seul premier. */
+    dessiner(circuits, departs = false) {
       groupe.clearLayers();
       traces = new Map();
       for (const c of circuits) {
@@ -122,10 +122,9 @@ export function creerCarte(conteneur, choisir) {
         const g = L.featureGroup([bord, trait, plaque]).on("click", () => choisir(c.id)).addTo(groupe);
         traces.set(c.id, { g, bord, trait, plaque });
       }
-      if (circuits.length) {
-        const [lat, lon] = [circuits[0].points[0].lat, circuits[0].points[0].lon];
-        L.circleMarker([lat, lon], { radius: 6, color: "#16241f", weight: 3, fillColor: "#fff", fillOpacity: 1 })
-          .bindTooltip("Départ du circuit A").addTo(groupe);
+      for (const c of departs ? circuits : circuits.slice(0, 1)) {
+        L.circleMarker([c.points[0].lat, c.points[0].lon], { radius: 6, color: "#16241f", weight: 3, fillColor: "#fff", fillOpacity: 1 })
+          .bindTooltip(departs ? `Départ : ${c.nom}` : "Départ du circuit A").addTo(groupe);
       }
     },
     /** Met un circuit en avant ; null les montre tous à égalité. */

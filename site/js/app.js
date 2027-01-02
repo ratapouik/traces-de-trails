@@ -1,30 +1,16 @@
 import { config } from "../config.js";
 import { aujourdhui, casesDuMois, clotureParDefaut, deIso, jourLong, jourSemaine, moisAnnee, moisCourt, momentCourt, versChampMoment } from "./dates.js";
-import { lireGpx, TAILLE_MAX_FICHIER, versGpx } from "./gpx.js";
 import { chiffres, couleur, creerCarte, etapes, lettre, profil } from "./circuits.js";
 import { ouvrirApercu } from "./apercu.js";
 import { chargerRevetement, coderTroncons } from "./revetement.js";
+import { AIDE_GPX, champPrenom, entreeGpx, lireFichierGpx, pluriel, retenirPrenom, seulTrace, telechargerGpx, voteOuvert } from "./commun.js";
+import { choisirTrace, pageBibliotheque, rangerCircuit } from "./bibliotheque.js";
 import { annoncer, champ, confirmer, dialogue, executer, h } from "./dom.js";
 
 const contenu = document.getElementById("contenu");
-const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
-const voteOuvert = (s) => s.statut === "ouverte" && Date.now() < s.finVote;
 let stockage;
 const recherches = new Set(); // circuits dont le revêtement a déjà été demandé
 let nettoyer = null; // libère la carte de la page quittée
-
-async function lireFichierGpx(fichier) {
-  if (fichier.size > TAILLE_MAX_FICHIER) throw new Error(`« ${fichier.name} » dépasse 15 Mo.`);
-  try {
-    const c = lireGpx(await fichier.text());
-    return { ...c, nom: c.nom || fichier.name.replace(/\.gpx$/i, "").slice(0, 80) };
-  } catch (e) {
-    throw new Error(`« ${fichier.name} » : ${e.message}`);
-  }
-}
-
-// Pas de filtre strict sur le type : certains téléphones ne reconnaissent pas l'extension .gpx.
-const entreeGpx = (attributs) => h("input", { type: "file", ...attributs });
 
 // ---------- Calendrier ----------
 
@@ -169,12 +155,10 @@ async function pageSortie(id, estActuelle) {
       await actualiser();
       annoncer(mien ? "Votre vote est retiré." : `Vote enregistré pour « ${c.nom} ».`);
     });
-    const telecharger = () => {
-      const url = URL.createObjectURL(new Blob([versGpx(c.nom, c.trace)], { type: "application/gpx+xml" }));
-      const nom = c.nom.normalize("NFD").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "circuit";
-      h("a", { href: url, download: `${nom}.gpx` }).click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-    };
+    const ranger = (e) => executer(e.currentTarget, async () => {
+      await rangerCircuit(stockage, c, "");
+      annoncer(`« ${c.nom} » est dans la bibliothèque.`);
+    });
     const supprimer = () => confirmer("Supprimer ce circuit ?", `« ${c.nom} » et ses votes ne seront plus affichés.`, "Supprimer le circuit", async () => {
       await stockage.supprimerCircuit(id, c.id);
       if (retenu) await stockage.modifierSortie(id, { retenu: null });
@@ -204,7 +188,8 @@ async function pageSortie(id, estActuelle) {
           mien ? "✓ Votre choix" : "Voter pour ce circuit"),
         h("button", { class: "bouton discret", type: "button", onclick: () => ouvrirApercu(c, (t) => garderRevetement(c, t)) }, "Pentes et revêtement"),
         h("button", { class: "bouton discret", type: "button", onclick: () => { choisir(c.id); if (choisi) zoneCarte.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }, "Voir sur la carte"),
-        h("button", { class: "bouton discret", type: "button", onclick: telecharger }, "Télécharger le GPX"),
+        h("button", { class: "bouton discret", type: "button", onclick: () => telechargerGpx(c) }, "Télécharger le GPX"),
+        stockage.organisateur && h("button", { class: "bouton discret", type: "button", onclick: ranger }, "Garder dans la bibliothèque"),
         stockage.organisateur && h("button", { class: "bouton discret", type: "button", onclick: retenir }, retenu ? "Ne plus retenir" : "Retenir ce circuit"),
         (stockage.organisateur || (c.uid === stockage.uid && ouvert)) && h("button", { class: "bouton discret danger-texte", type: "button", onclick: supprimer }, "Supprimer")));
   }
@@ -301,8 +286,8 @@ async function pageSortie(id, estActuelle) {
   page.apresAjout = () => {
     zoneCarte.hidden = false;
     carte = creerCarte(zoneCarte, (c) => choisir(c, { defiler: true }));
-    nettoyer = () => carte.carte.remove();
     afficher();
+    return () => carte.carte.remove();
   };
   return page;
 }
@@ -311,28 +296,37 @@ function formulaireProposition(id, apres) {
   let circuit = null;
   const apercu = h("div", { class: "apercu" });
   const nom = h("input", { type: "text", required: true, maxlength: 80 });
-  const auteur = h("input", { type: "text", required: true, maxlength: 40, autocomplete: "given-name" });
+  const auteur = champPrenom();
   const commentaire = h("textarea", { maxlength: 500, rows: 3 });
-  try { auteur.value = localStorage.getItem("prenom") ?? ""; } catch { /* stockage bloqué */ }
   const fichier = entreeGpx({
     required: true,
     onchange: async () => {
       circuit = null;
+      fichier.required = true;
       apercu.replaceChildren();
       const f = fichier.files[0];
       if (!f) return;
       try {
         const lu = await lireFichierGpx(f);
         if (fichier.files[0] !== f) return;
-        circuit = lu;
-        nom.value = lu.nom;
-        apercu.append(profil(etapes(lu.trace), "#173f35"), chiffres(lu));
+        montrer(lu);
       } catch (e) {
         fichier.value = "";
         apercu.append(h("p", { class: "erreur-champ", role: "alert" }, e.message));
       }
     },
   });
+  function montrer(c) {
+    circuit = c;
+    nom.value = c.nom;
+    apercu.replaceChildren(profil(etapes(c.trace), "#173f35"), chiffres(c));
+  }
+  const puiser = (e) => executer(e.currentTarget, () => choisirTrace(stockage, (t) => {
+    fichier.value = "";
+    fichier.required = false;
+    montrer(seulTrace(t));
+    commentaire.value = t.commentaire;
+  }));
   const envoyer = h("button", { class: "bouton", type: "submit" }, "Envoyer ma proposition");
   const formulaire = h("form", {
     onsubmit: (e) => {
@@ -343,18 +337,20 @@ function formulaireProposition(id, apres) {
         await stockage.proposer(id, {
           ...circuit, nom: nom.value.trim(), auteur: auteur.value.trim(), commentaire: commentaire.value.trim(),
         }, stockage.organisateur ? "organisateur" : "usager");
-        try { localStorage.setItem("prenom", auteur.value.trim()); } catch { /* stockage bloqué */ }
+        retenirPrenom(auteur.value.trim());
         const prenom = auteur.value;
         formulaire.reset();
         auteur.value = prenom;
         circuit = null;
+        fichier.required = true;
         apercu.replaceChildren();
         await apres();
         annoncer("Votre circuit est ajouté. Vous pouvez voter pour lui.");
       });
     },
   },
-    champ("Fichier GPX", fichier, "Le tracé sera public. Si le départ est chez vous, coupez le début avant l'envoi. Après l'envoi, il est comparé aux cartes OpenStreetMap et IGN pour connaître le revêtement. Les horaires et le cardio ne sont pas conservés."),
+    champ("Fichier GPX", fichier, `${AIDE_GPX} Après l'envoi, il est comparé aux cartes OpenStreetMap et IGN pour connaître le revêtement.`),
+    h("p", {}, h("button", { class: "bouton discret", type: "button", onclick: puiser }, "Ou choisir dans la bibliothèque")),
     apercu,
     champ("Nom du circuit", nom),
     champ("Votre prénom ou pseudo", auteur),
@@ -362,7 +358,7 @@ function formulaireProposition(id, apres) {
     envoyer);
   return h("section", { class: "proposition" },
     h("h2", {}, "Proposer un autre circuit"),
-    h("p", {}, "Importez une trace GPX : elle s'ajoute aussitôt aux circuits soumis au vote."),
+    h("p", {}, "Importez une trace GPX ou reprenez-en une de la bibliothèque : elle s'ajoute aussitôt aux circuits soumis au vote."),
     formulaire);
 }
 
@@ -376,6 +372,11 @@ function formulaireSortie(s, libelle, enregistrer, avecFichiers = false) {
   const description = h("textarea", { maxlength: 1000, rows: 3, value: s?.description ?? "" });
   const fin = h("input", { type: "datetime-local", required: true, value: s ? versChampMoment(s.finVote) : "" });
   const fichiers = entreeGpx({ multiple: true });
+  const puisees = new Map(); // traces reprises de la bibliothèque
+  const listePuisees = h("ul", { class: "puisees" });
+  const montrerPuisees = () => listePuisees.replaceChildren(...[...puisees.values()].map((t) => h("li", {}, t.nom,
+    h("button", { class: "bouton discret", type: "button", "aria-label": `Retirer ${t.nom}`, onclick: () => { puisees.delete(t.id); montrerPuisees(); } }, "Retirer"))));
+  const puiser = (e) => executer(e.currentTarget, () => choisirTrace(stockage, (t) => { puisees.set(t.id, t); montrerPuisees(); }));
   let finChoisie = Boolean(s);
   fin.addEventListener("input", () => { finChoisie = true; });
   date.addEventListener("input", () => { if (!finChoisie && date.value) fin.value = clotureParDefaut(date.value); });
@@ -385,7 +386,7 @@ function formulaireSortie(s, libelle, enregistrer, avecFichiers = false) {
       e.preventDefault();
       executer(envoyer, async () => {
         if (!titre.value.trim()) throw new Error("Donnez un titre à la sortie.");
-        const circuits = [];
+        const circuits = [...puisees.values()].map((t) => ({ ...seulTrace(t), auteur: "Organisateur", commentaire: t.commentaire }));
         for (const f of fichiers.files) {
           circuits.push({ ...(await lireFichierGpx(f)), auteur: "Organisateur", commentaire: "" });
         }
@@ -402,6 +403,7 @@ function formulaireSortie(s, libelle, enregistrer, avecFichiers = false) {
     champ("Description (facultatif)", description),
     champ("Clôture du vote", fin, "Après ce moment, plus de vote ni de proposition."),
     avecFichiers && champ("Circuits proposés (GPX)", fichiers, "Vous pouvez choisir plusieurs fichiers à la fois. Chaque circuit prend le nom inscrit dans le GPX."),
+    avecFichiers && h("div", { class: "champ" }, h("button", { class: "bouton discret", type: "button", onclick: puiser }, "Ajouter depuis la bibliothèque"), listePuisees),
     envoyer);
 }
 
@@ -459,6 +461,7 @@ async function naviguer(premiere = false) {
     if (!nom) page = await pageAccueil();
     else if (nom === "sortie" && valeur) page = await pageSortie(valeur, estActuelle);
     else if (nom === "jour" && valeur) page = await pageJour(valeur);
+    else if (nom === "bibliotheque") page = await pageBibliotheque(stockage, estActuelle);
     else if (nom === "organisateur") page = await pageOrganisateur();
     else page = pageAbsente();
   } catch (e) {
@@ -471,11 +474,12 @@ async function naviguer(premiere = false) {
   nettoyer?.();
   nettoyer = null;
   contenu.replaceChildren(page);
-  page.apresAjout?.();
+  nettoyer = page.apresAjout?.() ?? null;
   const titre = contenu.querySelector("h1").textContent;
   document.title = nom ? `${titre} | Traces de trails` : "Traces de trails";
   for (const a of document.querySelectorAll(".entete nav a")) {
-    const ici = a.getAttribute("href") === "#/organisateur" ? nom === "organisateur" : nom !== "organisateur";
+    const cible = a.getAttribute("href").slice(2);
+    const ici = cible === (["bibliotheque", "organisateur"].includes(nom) ? nom : "");
     if (ici) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
