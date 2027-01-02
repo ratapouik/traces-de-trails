@@ -1,6 +1,6 @@
 // Modèle d'un circuit en cours de dessin : points de passage, tronçons, annulation. Sans affichage.
 import { completerAltitudes, decoder, denivele, distance, encoder, simplifier } from "./gpx.js";
-import { densifier, SansChemin } from "./aimant.js";
+import { densifier, RESEAUX, SansChemin } from "./aimant.js";
 
 const HISTOIRE_MAX = 200;
 const LISSAGE = 40; // mètres : efface les à-coups du relief à flanc de coteau
@@ -31,10 +31,10 @@ export function lisser(points, rayon = LISSAGE) {
 
 /**
  * Un état est { points, liens } : liens[i] relie points[i] à points[i + 1].
- * Lien : { mode: "aimant" | "droit" } ou { mode: "fixe", trace } pour un tracé importé.
+ * Lien : { mode: "aimant" | "osm" | "droit" } (voir RESEAUX) ou { mode: "fixe", trace } pour un tracé importé.
  * Les états ne sont jamais modifiés, ce qui rend l'annulation immédiate.
  *
- * « suivre(a, b) » et « mesurer(points) » sont les services ; « changer() » est appelé à chaque évolution.
+ * « suivre(a, b, mode) » et « mesurer(points) » sont les services ; « changer() » est appelé à chaque évolution.
  */
 export function creerItineraire({ suivre, mesurer, changer }) {
   let etat = { points: [], liens: [] };
@@ -83,7 +83,7 @@ export function creerItineraire({ suivre, mesurer, changer }) {
     }
     reponses.set(k, { statut: "attente" });
     try {
-      const points = densifier(await suivre(position(a), position(b)));
+      const points = densifier(await suivre(position(a), position(b), lien.mode));
       const trop = (p, q) => distance(position(p), q) > Math.max(p.tolerance, 30);
       if (trop(a, points[0]) || trop(b, points.at(-1))) throw new SansChemin();
       if (!attires.has(a.id)) attires.set(a.id, points[0]);
@@ -115,7 +115,7 @@ export function creerItineraire({ suivre, mesurer, changer }) {
   }
 
   function actualiser() {
-    etat.liens.forEach((l, i) => { if (l.mode === "aimant") resoudre(etat.points[i], etat.points[i + 1], l); });
+    etat.liens.forEach((l, i) => { if (l.mode in RESEAUX) resoudre(etat.points[i], etat.points[i + 1], l); });
     mesurerRelief();
     changer();
   }

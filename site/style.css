@@ -225,7 +225,8 @@ dialog.grand > h2 { padding-right: 3rem; font-size: 1.9rem; }
 .recherche-lieu input { flex: 1 1 11rem; width: auto; }
 .creation-carte > .choix { margin-bottom: .75rem; }
 .creation-carte > .choix:empty { display: none; }
-.reglages-trace { margin-bottom: .75rem; }
+.reglages-trace { display: flex; flex-wrap: wrap; gap: .5rem .75rem; margin-bottom: .75rem; }
+.reglages-trace select { flex: 1 1 12rem; width: auto; max-width: 18rem; }
 .carte-creation { position: relative; top: 0; height: 58vh; margin-bottom: .75rem; }
 .carte-creation .leaflet-grab, .carte-creation.leaflet-grab { cursor: crosshair; }
 .etat-trace { display: grid; justify-items: start; gap: .5rem; }

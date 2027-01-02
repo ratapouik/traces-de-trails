@@ -1,7 +1,7 @@
 // Page « Créer un circuit » : dessin sur la carte, aimanté aux chemins existants.
 import { config } from "../config.js";
 import { chiffres, creerFond, etapes, L, profil } from "./circuits.js";
-import { chercherLieux, mesurerAltitudes, suivre } from "./aimant.js";
+import { chercherLieux, mesurerAltitudes, RESEAUX, suivre } from "./aimant.js";
 import { creerItineraire } from "./itineraire.js";
 import { ouvrirApercu } from "./apercu.js";
 import { choisirTrace } from "./bibliotheque.js";
@@ -63,10 +63,21 @@ export async function pageCreation(stockage) {
   const choixMode = (valeur, libelle, actif) => h("label", {}, h("input", { type: "radio", name: "mode", value: valeur, checked: actif }), h("span", {}, libelle));
   const modes = h("fieldset", { class: "bascule" }, h("legend", { class: "invisible" }, "Façon de tracer"),
     choixMode("aimant", "Suivre les chemins", true), choixMode("droit", "Ligne droite", false));
-  const mode = () => modes.querySelector(":checked").value;
+  const reseau = h("select", { "aria-label": "Chemins suivis" }, Object.entries(RESEAUX).map(([cle, r]) => h("option", { value: cle }, `Chemins ${r.nom}`)));
+  reseau.hidden = !config.geoapify;
+  const droit = () => modes.querySelector(":checked").value === "droit";
+  modes.addEventListener("change", () => { reseau.disabled = droit(); });
+  const mode = () => (droit() ? "droit" : reseau.value);
+  reseau.addEventListener("change", () => {
+    // Le plan affiché montre les chemins suivis, sauf si l'usager a choisi un autre fond.
+    const plans = Object.values(RESEAUX).map((r) => carte.fonds[r.fond]).filter((f) => carte.hasLayer(f));
+    if (!plans.length) return;
+    for (const f of plans) f.remove();
+    carte.fonds[RESEAUX[reseau.value].fond].addTo(carte);
+  });
 
   const itineraire = creerItineraire({
-    suivre: (a, b) => suivre(a, b, config),
+    suivre: (a, b, m) => suivre(a, b, m, config),
     mesurer: (points) => mesurerAltitudes(points, config),
     changer: () => { if (dessine) afficher(); },
   });
@@ -203,7 +214,7 @@ export async function pageCreation(stockage) {
     else if (!troncons.length) lignes.push("Départ posé. Touchez la carte plus loin sur le parcours voulu.");
     else if (itineraire.occupe) lignes.push("Calcul du tracé…");
     if (loin) {
-      lignes.push(`${pluriel(loin, "tronçon")} en pointillés : aucun chemin connu ici, le tracé va tout droit. Rapprochez le point d'un chemin du Plan IGN si vous voulez en suivre un.`);
+      lignes.push(`${pluriel(loin, "tronçon")} en pointillés : aucun chemin connu ici, le tracé va tout droit. Rapprochez le point d'un chemin${config.geoapify ? `, ou essayez les chemins ${reseau.value === "osm" ? "IGN" : "OpenStreetMap"}` : " du Plan IGN"}.`);
     }
     const contenu = lignes.map((l) => h("span", {}, l));
     if (panne || itineraire.altitudesEnPanne) {
@@ -273,7 +284,7 @@ export async function pageCreation(stockage) {
     h("div", { class: "creation" },
       h("div", { class: "creation-carte" },
         recherche, trouves,
-        h("div", { class: "reglages-trace" }, modes),
+        h("div", { class: "reglages-trace" }, modes, reseau),
         zoneCarte,
         h("div", { class: "actions" }, annuler, retablir, fermer, allerRetour, inverser, vider)),
       h("div", { class: "creation-bilan" },
@@ -286,10 +297,11 @@ export async function pageCreation(stockage) {
             h("li", {}, "Touchez un point pour le supprimer ou y repasser."),
             h("li", {}, "Passez en « Ligne droite » pour couper là où aucun chemin n'est connu."))),
         depart,
-        h("p", { class: "note" }, "Le tracé suit les routes, chemins et sentiers de l'IGN, en France. Un chemin dessiné sur la carte peut être privé, fermé ou effacé : vérifiez avant de partir."))));
+        h("p", { class: "note" }, `Le tracé suit les routes, chemins et sentiers de l'IGN, en France${config.geoapify ? ", ou ceux d'OpenStreetMap, partout" : ""}. Un chemin dessiné sur la carte peut être privé, fermé ou effacé : vérifiez avant de partir.`))));
 
   page.apresAjout = () => {
-    carte = creerFond(zoneCarte, "Plan IGN");
+    carte = creerFond(zoneCarte, RESEAUX[reseau.value].fond);
+    if (config.geoapify) carte.attributionControl.addAttribution('<a href="https://www.geoapify.com/">Powered by Geoapify</a>');
     carte.doubleClickZoom.disable();
     trace = L.featureGroup().addTo(carte);
     poignees = L.layerGroup().addTo(carte);

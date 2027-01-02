@@ -40,21 +40,43 @@ async function demander(url, options, delai) {
   }
 }
 
-/** Renvoie les points du chemin entre a et b. Lève SansChemin s'il n'y en a pas. */
-export function suivre(a, b, config) {
-  return aSonTour(async () => {
-    const lonlat = (p) => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`;
-    const url = `${config.itineraire}?${new URLSearchParams({
+const lonlat = (p) => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`;
+
+/** Réseaux de chemins : « url » prépare la demande, « lire » rend la ligne [[lon, lat, altitude?]]. */
+export const RESEAUX = {
+  aimant: {
+    nom: "IGN", fond: "Plan IGN",
+    url: (a, b, { itineraire }) => `${itineraire}?${new URLSearchParams({
       resource: "bdtopo-valhalla", profile: "pedestrian", optimization: "shortest",
       start: lonlat(a), end: lonlat(b), getSteps: "false", getBbox: "false", geometryFormat: "geojson",
-    })}`;
-    const r = await demander(url, {}, 15000);
-    // Le service répond 4xx quand un point est hors réseau ou que rien ne relie les deux.
+    })}`,
+    lire: (r) => r.geometry?.coordinates,
+  },
+  osm: {
+    nom: "OpenStreetMap", fond: "OpenStreetMap",
+    url: (a, b, { geoapify }) => `${geoapify.url}?${new URLSearchParams({
+      waypoints: `lonlat:${lonlat(a)}|lonlat:${lonlat(b)}`, mode: "hike", details: "elevation", apiKey: geoapify.cle,
+    })}`,
+    lire: (r) => {
+      const { geometry, properties } = r.features?.[0] ?? {};
+      const ligne = geometry?.type === "MultiLineString" ? geometry.coordinates[0] : geometry?.coordinates;
+      const altitudes = properties?.legs?.[0]?.elevation;
+      return altitudes?.length === ligne?.length ? ligne?.map(([lon, lat], i) => [lon, lat, altitudes[i]]) : ligne;
+    },
+  },
+};
+
+/** Renvoie les points du chemin entre a et b. Lève SansChemin s'il n'y en a pas. */
+export function suivre(a, b, reseau, config) {
+  const { nom, url, lire } = RESEAUX[reseau];
+  return aSonTour(async () => {
+    const r = await demander(url(a, b, config), {}, 15000);
+    // Les services répondent 400 ou 404 quand un point est hors réseau ou que rien ne relie les deux.
     if ([400, 404].includes(r.status)) throw new SansChemin();
-    if (!r.ok) throw new Error(`Itinéraire IGN : ${r.status}`);
-    const ligne = (await r.json()).geometry?.coordinates ?? [];
+    if (!r.ok) throw new Error(`Chemins ${nom} : ${r.status}`);
+    const ligne = lire(await r.json()) ?? [];
     if (!ligne.length) throw new SansChemin();
-    const points = ligne.map(([lon, lat]) => ({ lat, lon, ele: null }));
+    const points = ligne.map(([lon, lat, ele]) => ({ lat, lon, ele: Number.isFinite(ele) ? ele : null }));
     return points.length > 1 ? points : [points[0], { ...points[0] }];
   });
 }

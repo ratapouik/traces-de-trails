@@ -71,7 +71,7 @@ export function profil(points, teinte, survol) {
 
 const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
-/** Carte vide avec ses fonds au choix ; « fond » est celui affiché d'abord. */
+/** Carte vide avec ses fonds au choix ; « fond » est celui affiché d'abord, « carte.fonds » les donne par nom. */
 export function creerFond(conteneur, fond = "OpenStreetMap") {
   const carte = L.map(conteneur, { zoomSnap: 0.5 }).setView([46.6, 2.4], 5);
   carte.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
@@ -85,7 +85,7 @@ export function creerFond(conteneur, fond = "OpenStreetMap") {
       `&LAYER=${couche}&FORMAT=image/${format}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,
     { maxZoom: 19, attribution: '© <a href="https://www.ign.fr">IGN</a>' },
   );
-  const fonds = {
+  const fonds = carte.fonds = {
     OpenStreetMap: plan,
     "Relief (OpenTopoMap)": relief,
     "Plan IGN": ign("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "png"),
