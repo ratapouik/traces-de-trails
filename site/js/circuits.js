@@ -71,8 +71,8 @@ export function profil(points, teinte, survol) {
 
 const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
-/** Carte vide avec ses fonds au choix. */
-export function creerFond(conteneur) {
+/** Carte vide avec ses fonds au choix ; « fond » est celui affiché d'abord. */
+export function creerFond(conteneur, fond = "OpenStreetMap") {
   const carte = L.map(conteneur, { zoomSnap: 0.5 }).setView([46.6, 2.4], 5);
   carte.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   const plan = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM });
@@ -85,13 +85,14 @@ export function creerFond(conteneur) {
       `&LAYER=${couche}&FORMAT=image/${format}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,
     { maxZoom: 19, attribution: '© <a href="https://www.ign.fr">IGN</a>' },
   );
-  plan.addTo(carte);
-  L.control.layers({
+  const fonds = {
     OpenStreetMap: plan,
     "Relief (OpenTopoMap)": relief,
     "Plan IGN": ign("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "png"),
     "Photo aérienne IGN": ign("ORTHOIMAGERY.ORTHOPHOTOS", "jpeg"),
-  }).addTo(carte);
+  };
+  fonds[fond].addTo(carte);
+  L.control.layers(fonds).addTo(carte);
   L.control.scale({ imperial: false }).addTo(carte);
   return carte;
 }

@@ -12,6 +12,12 @@ export const config = {
   // prévenez-le si le site devient très fréquenté (https://overpass.private.coffee).
   overpass: "https://overpass.private.coffee/api/interpreter",
 
+  // Éditeur de circuits. L'IGN (France, sans clé) suit les routes, chemins et sentiers de la BD TOPO,
+  // donne les altitudes et cherche les lieux.
+  itineraire: "https://data.geopf.fr/navigation/itineraire",
+  altitudes: "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json",
+  lieux: "https://data.geopf.fr/geocodage/search",
+
   firebase: {
     apiKey: "AIzaSyBLYM1owVD4yeZ1TP8v1GFYztFfcGMk-f8",
     authDomain: "tracesdetrails.firebaseapp.com",

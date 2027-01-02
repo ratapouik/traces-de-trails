@@ -217,3 +217,34 @@ dialog.grand > h2 { padding-right: 3rem; font-size: 1.9rem; }
 @media (max-width: 34rem) {
   dialog.grand { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 1rem; border-radius: 0; }
 }
+
+/* Éditeur de circuits */
+.creation { display: grid; gap: 1.25rem; margin-top: 1rem; }
+.creation > * { min-width: 0; }
+.recherche-lieu { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.recherche-lieu input { flex: 1 1 11rem; width: auto; }
+.creation-carte > .choix { margin-bottom: .75rem; }
+.creation-carte > .choix:empty { display: none; }
+.reglages-trace { margin-bottom: .75rem; }
+.carte-creation { position: relative; top: 0; height: 58vh; margin-bottom: .75rem; }
+.carte-creation .leaflet-grab, .carte-creation.leaflet-grab { cursor: crosshair; }
+.etat-trace { display: grid; justify-items: start; gap: .5rem; }
+.point-trace { display: grid; place-items: center; }
+.point-trace span { width: 16px; height: 16px; border: 3px solid #d0245a; border-radius: 50%; background: var(--blanc); box-shadow: 0 0 0 2px var(--blanc); }
+.point-trace.depart span { width: 20px; height: 20px; border-color: var(--blanc); background: #0d7a45; box-shadow: 0 0 0 2px #0d7a45; }
+.point-trace.arrivee span { border-color: var(--blanc); background: #d0245a; box-shadow: 0 0 0 2px #d0245a; }
+.point-trace.milieu span { width: 11px; height: 11px; border: 2px solid #d0245a; box-shadow: none; opacity: .85; }
+.point-trace.milieu:hover span { scale: 1.4; }
+.borne { display: grid; place-items: center; pointer-events: none; }
+.borne span { min-width: 20px; padding: 0 3px; border-radius: 3px; background: var(--encre); color: var(--blanc); font: 600 11px/16px Barlow, sans-serif; text-align: center; translate: 0 -14px; }
+.menu-point { display: grid; gap: .5rem; min-width: 11rem; font-size: 1rem; }
+.depuis-trace { margin-top: 1rem; border-top: 1px solid var(--filet); }
+.depuis-trace summary { padding: .75rem 0; font-weight: 600; cursor: pointer; }
+.depuis-trace ul { margin: 0 0 1rem; padding-left: 1.25rem; }
+.creation .note { margin-top: 1rem; }
+.creation .note small { font-size: inherit; }
+@media (min-width: 56rem) {
+  .creation { grid-template-columns: 1fr minmax(19rem, 23rem); }
+  .carte-creation { height: max(26rem, calc(100vh - 19rem)); }
+}
+@media (max-width: 34rem) { .entete nav { gap: 1rem; } }

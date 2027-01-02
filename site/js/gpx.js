@@ -26,7 +26,7 @@ function lirePoint(el) {
 }
 
 /** Complète les altitudes manquantes par interpolation ; null partout si trop peu d'altitudes. */
-function completerAltitudes(points) {
+export function completerAltitudes(points) {
   const connus = points.flatMap((p, i) => (p.ele === null ? [] : [i]));
   if (connus.length < points.length / 2) {
     return points.map((p) => ({ ...p, ele: null }));

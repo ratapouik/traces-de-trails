@@ -5,6 +5,7 @@ import { ouvrirApercu } from "./apercu.js";
 import { chargerRevetement, coderTroncons } from "./revetement.js";
 import { AIDE_GPX, champPrenom, entreeGpx, lireFichierGpx, pluriel, retenirPrenom, seulTrace, telechargerGpx, voteOuvert } from "./commun.js";
 import { choisirTrace, pageBibliotheque, rangerCircuit } from "./bibliotheque.js";
+import { pageCreation } from "./creation.js";
 import { boutonCommentaires } from "./commentaires.js";
 import { annoncer, champ, confirmer, dialogue, executer, h } from "./dom.js";
 
@@ -464,6 +465,7 @@ async function naviguer(premiere = false) {
     else if (nom === "sortie" && valeur) page = await pageSortie(valeur, estActuelle);
     else if (nom === "jour" && valeur) page = await pageJour(valeur);
     else if (nom === "bibliotheque") page = await pageBibliotheque(stockage, estActuelle);
+    else if (nom === "creer") page = await pageCreation(stockage);
     else if (nom === "organisateur") page = await pageOrganisateur();
     else page = pageAbsente();
   } catch (e) {
@@ -481,7 +483,7 @@ async function naviguer(premiere = false) {
   document.title = nom ? `${titre} | Traces de trails` : "Traces de trails";
   for (const a of document.querySelectorAll(".entete nav a")) {
     const cible = a.getAttribute("href").slice(2);
-    const ici = cible === (["bibliotheque", "organisateur"].includes(nom) ? nom : "");
+    const ici = cible === (["bibliotheque", "creer", "organisateur"].includes(nom) ? nom : "");
     if (ici) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
